@@ -1,0 +1,2889 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AquaSense AI - منصة الإدارة الذكية للمزارع السمكية</title>
+  
+  <!-- Google Fonts: Cairo & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              300: '#5EEAD4',
+              400: '#2DD4BF',
+              500: '#14B8A6', // Turquoise primary
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            },
+            navy: {
+              800: '#1E293B',
+              900: '#0F172A',
+              950: '#020617',
+            }
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+    .en-mode {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    .section-header-card {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .saas-table-wrap {
+      border: 1px solid #E2E8F0;
+      border-radius: 0.875rem;
+      overflow-x: auto;
+      background: #FFFFFF;
+    }
+    .saas-table th {
+      background-color: #F1F5F9;
+      color: #334155;
+      font-weight: 700;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #E2E8F0;
+      white-space: nowrap;
+    }
+    .saas-table td {
+      padding: 0.8rem 1rem;
+      vertical-align: middle;
+    }
+    .pulse-dot {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .4; transform: scale(1.15); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .fan-spin { animation: spinSlow 2.4s linear infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 antialiased selection:bg-teal-500 selection:text-white">
+
+  <!-- DEMO MODE BANNER -->
+  <div class="bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-700 text-white px-4 py-2 text-xs md:text-sm font-medium flex items-center justify-between shadow-sm sticky top-0 z-50">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-amber-400 text-amber-950 uppercase tracking-wider">
+        DEMO MODE – SIMULATED DATA
+      </span>
+      <span class="hidden md:inline text-teal-100">
+        هذا نموذج تجريبي أولي لمشروع التخرج (Graduation Project Demo) | لا توجد اتصالات فعلية بالحساسات، جميع القيم محاكاة للأغراض التعليمية.
+      </span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-xs bg-white/20 px-2 py-1 rounded-full flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+        <span id="systemClock">--:--:--</span>
+      </span>
+      <button onclick="toggleLanguage()" id="langBtn" class="bg-white/10 hover:bg-white/20 border border-white/25 px-2.5 py-1 rounded text-xs font-bold transition flex items-center gap-1">
+        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+        <span>English</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="flex min-h-[calc(100vh-36px)]">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-72 bg-navy-900 text-slate-300 flex flex-col justify-between shrink-0 transition-all duration-300 z-40 relative shadow-xl">
+      <div>
+        <!-- Brand Logo & Slogan -->
+        <div class="p-5 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-teal-500/20">
+              <i data-lucide="waves" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xl font-extrabold text-white tracking-tight">AquaSense</span>
+                <span class="text-xs font-black bg-teal-500 text-white px-1.5 py-0.5 rounded uppercase">AI</span>
+              </div>
+              <p class="text-[11px] text-teal-400 font-medium">Smart Aquaculture Platform</p>
+            </div>
+          </div>
+          <div class="mt-3 px-2.5 py-1.5 bg-slate-800/60 rounded-lg border border-slate-700/60 text-[11px] text-slate-300">
+            <span class="text-teal-400 font-bold">الشعار:</span> استزراع سمكي أذكى، أسماك أكثر صحة، وقرارات أفضل.
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <div class="px-3 py-4">
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 mb-2">القائمة الرئيسية</p>
+          <nav class="space-y-1" id="navLinks">
+            <button onclick="navigate('dashboard')" data-page="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-white bg-teal-600/90 shadow-sm">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-teal-300"></i>
+              <span>1. الرئيسية (Dashboard)</span>
+            </button>
+            <button onclick="navigate('ponds')" data-page="ponds" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="grid" class="w-4 h-4 text-teal-400"></i>
+              <span>2. إدارة الأحواض (Ponds)</span>
+              <span class="mr-auto bg-slate-800 text-teal-400 text-xs px-2 py-0.5 rounded-full font-bold" id="sidebarPondCount">4</span>
+            </button>
+            <button onclick="navigate('water-quality')" data-page="water-quality" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="droplet" class="w-4 h-4 text-cyan-400"></i>
+              <span>3. جودة المياه (Water Quality)</span>
+            </button>
+            <button onclick="navigate('ai-predictions')" data-page="ai-predictions" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
+              <span>4. التنبؤ بالذكاء الاصطناعي (AI)</span>
+              <span class="mr-auto text-[10px] bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded border border-purple-500/30">ML</span>
+            </button>
+            <button onclick="navigate('smart-control')" data-page="smart-control" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="fan" class="w-4 h-4 text-amber-400"></i>
+              <span>5. التحكم الذكي (Smart Control)</span>
+              <span class="mr-auto w-2 h-2 rounded-full bg-emerald-400 pulse-dot" id="pumpPulse"></span>
+            </button>
+            <button onclick="navigate('alerts')" data-page="alerts" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="bell" class="w-4 h-4 text-rose-400"></i>
+              <span>6. التنبيهات (Alerts)</span>
+              <span class="mr-auto bg-rose-500/20 text-rose-400 text-xs px-2 py-0.5 rounded-full font-bold border border-rose-500/30" id="sidebarAlertCount">2</span>
+            </button>
+            <button onclick="navigate('reports')" data-page="reports" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="file-bar-chart" class="w-4 h-4 text-blue-400"></i>
+              <span>7. التقارير والتحليلات (Reports)</span>
+            </button>
+            <button onclick="navigate('settings')" data-page="settings" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">
+              <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+              <span>8. الإعدادات (Settings)</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- User & Farm Info Footer -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/40 space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-teal-500 to-blue-600 flex items-center justify-center text-white font-bold text-sm">
+            م.أ
+          </div>
+          <div class="overflow-hidden">
+            <h4 class="text-xs font-bold text-white truncate">م. أحمد المنصوري</h4>
+            <p class="text-[11px] text-teal-400 truncate">مشرف مزرعة الدلتا الذكية</p>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
+          <span>AquaSense v1.3 Prototype</span>
+          <span class="text-teal-400 font-semibold">Ready for Review</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP HEADER -->
+      <header class="bg-white border-b border-slate-200 sticky top-9 z-30 px-6 py-3.5 flex items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-4 flex-1">
+          <button id="sidebarToggle" onclick="toggleSidebar()" class="text-slate-500 hover:text-navy-900 p-1.5 rounded-lg hover:bg-slate-100 transition lg:hidden">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <div>
+            <h1 id="pageTitle" class="text-lg md:text-xl font-bold text-navy-900">مركز التحكم والمراقبة الرئيسي</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500">نظرة شاملة ولحظية على مؤشرات جودة المياه، التنبؤات، وحالة المضخات</p>
+          </div>
+        </div>
+
+        <!-- Quick Actions & Profile -->
+        <div class="flex items-center gap-3">
+          <!-- Quick Search -->
+          <div class="relative hidden sm:block">
+            <input type="text" id="globalSearch" oninput="handleGlobalSearch(this.value)" placeholder="بحث سريع عن حوض..." class="w-60 bg-slate-100 text-xs text-navy-900 rounded-lg pl-3 pr-8 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/50">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5"></i>
+          </div>
+
+          <!-- Active Farm Select -->
+          <div class="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-teal-600"></i>
+            <span class="text-xs font-semibold text-slate-700">مزرعة الدلتا النموذجية #1</span>
+          </div>
+
+          <!-- Notifications Bell -->
+          <div class="relative">
+            <button onclick="toggleAlertsDropdown()" class="p-2 rounded-lg text-slate-600 hover:text-navy-900 hover:bg-slate-100 transition relative">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span id="unreadBadge" class="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white"></span>
+            </button>
+
+            <!-- Dropdown Notification -->
+            <div id="alertsDropdown" class="hidden absolute left-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50">
+              <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-navy-900">آخر التنبيهات المباشرة</span>
+                <button onclick="navigate('alerts')" class="text-[11px] text-teal-600 hover:underline">عرض الكل</button>
+              </div>
+              <div id="quickAlertsList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs">
+                <!-- Injected via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Simulate Alert / Trigger Button -->
+          <button onclick="simulateTelemetryTick()" title="تحديث القراءات ومحاكاة تغير لحظي للبيانات" class="hidden xl:flex items-center gap-1.5 text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-lg transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>محاكاة قراءة جديدة</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE WRAPPERS CONTAINER -->
+      <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+
+        <!-- ============================================== -->
+        <!-- 1. DASHBOARD PAGE -->
+        <!-- ============================================== -->
+        <div id="page-dashboard" class="page-content space-y-6">
+
+          <!-- Welcome & Status Banner -->
+          <div class="bg-gradient-to-r from-navy-900 via-slate-800 to-teal-900 text-white rounded-2xl p-6 shadow-md relative overflow-hidden">
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-medium border border-teal-500/30 mb-2">
+                  <span class="w-2 h-2 rounded-full bg-teal-400 pulse-dot"></span>
+                  نظام المراقبة والتحكم التلقائي نشط
+                </div>
+                <h2 class="text-2xl font-bold tracking-tight">أهلاً بك في منصة AquaSense AI</h2>
+                <p class="text-slate-300 text-sm mt-1 max-w-2xl leading-relaxed">
+                  المنظومة الذكية لمراقبة استزراع أسماك البلطي (Tilapia) باستخدام حساسات إنترنت الأشياء وخوارزميات تعلم الآلة للتنبؤ بالأكسجين الذائب والتحكم التلقائي في التهوية.
+                </p>
+              </div>
+              <div class="flex items-center gap-3">
+                <button onclick="navigate('smart-control')" class="bg-teal-500 hover:bg-teal-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-lg shadow-teal-500/25 transition">
+                  <i data-lucide="power" class="w-4 h-4"></i>
+                  <span>لوحة التهوية الذكية</span>
+                </button>
+                <button onclick="navigate('ai-predictions')" class="bg-slate-700/70 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-purple-300"></i>
+                  <span>توقعات AI القادمة</span>
+                </button>
+              </div>
+            </div>
+            <!-- Background Graphic Accent -->
+            <div class="absolute -left-12 -bottom-16 w-56 h-56 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          </div>
+
+          <!-- TOP 8 KPI METRIC CARDS (Color-Coded Borders) -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <!-- 1. Total Farms -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-slate-700 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">إجمالي المزارع</span>
+                <div class="p-2 bg-slate-100 rounded-lg text-slate-700">
+                  <i data-lucide="building" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-navy-900">1</span>
+                <span class="text-xs text-slate-500">مزرعة نموذجية</span>
+              </div>
+              <div class="mt-2 text-[11px] text-teal-700 font-semibold flex items-center gap-1">
+                <i data-lucide="check-circle" class="w-3 h-3"></i>
+                <span>موقع الدلتا (كفر الشيخ)</span>
+              </div>
+            </div>
+
+            <!-- 2. Total Ponds -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-teal-500 hover:shadow-md transition cursor-pointer" onclick="navigate('ponds')">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">إجمالي الأحواض</span>
+                <div class="p-2 bg-teal-50 rounded-lg text-teal-600">
+                  <i data-lucide="boxes" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-navy-900" id="dashPondCount">4</span>
+                <span class="text-[11px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">3 طبيعي / 1 تحذير</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-500 font-medium">
+                إجمالي 46,000 سمكة بلطي
+              </div>
+            </div>
+
+            <!-- 3. Connected Sensors -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-blue-500 hover:shadow-md transition cursor-pointer" onclick="navigate('water-quality')">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">الحساسات المتصلة</span>
+                <div class="p-2 bg-blue-50 rounded-lg text-blue-600">
+                  <i data-lucide="radio" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-navy-900">20 / 20</span>
+                <span class="text-xs text-blue-600 font-bold">100% متصل</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-500 font-mono">
+                DS18B20, pH, TDS, Turb, DO
+              </div>
+            </div>
+
+            <!-- 4. Avg Dissolved Oxygen -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-cyan-500 hover:shadow-md transition cursor-pointer" onclick="navigate('water-quality')">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">متوسط الأكسجين (DO)</span>
+                <div class="p-2 bg-cyan-50 rounded-lg text-cyan-600">
+                  <i data-lucide="wind" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-teal-700 tabular-nums" id="dashAvgDO">5.98</span>
+                <span class="text-xs font-bold text-slate-500">mg/L</span>
+              </div>
+              <div class="mt-2 text-[11px] text-emerald-600 flex items-center gap-1 font-semibold">
+                <i data-lucide="trending-up" class="w-3 h-3"></i>
+                <span>الحد الآمن: &gt; 5.0 mg/L</span>
+              </div>
+            </div>
+
+            <!-- 5. Avg Water Temp -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-amber-500 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">متوسط درجة الحرارة</span>
+                <div class="p-2 bg-amber-50 rounded-lg text-amber-600">
+                  <i data-lucide="thermometer" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-navy-900 tabular-nums" id="dashAvgTemp">26.8</span>
+                <span class="text-xs font-bold text-slate-500">°C</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-500">
+                المدى المثالي: 24°C - 30°C
+              </div>
+            </div>
+
+            <!-- 6. Water Quality Index -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-emerald-500 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">حالة جودة المياه الكلية</span>
+                <div class="p-2 bg-emerald-50 rounded-lg text-emerald-600">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-emerald-600">ممتازة (89%)</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-500">
+                مؤشر WQI متعدد المعايير
+              </div>
+            </div>
+
+            <!-- 7. Active Alerts -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-rose-500 hover:shadow-md transition cursor-pointer" onclick="navigate('alerts')">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">التنبيهات النشطة</span>
+                <div class="p-2 bg-rose-50 rounded-lg text-rose-600">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-rose-600 tabular-nums" id="dashAlertCount">2</span>
+                <span class="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">تحتاج تدخلاً</span>
+              </div>
+              <div class="mt-2 text-[11px] text-rose-600 font-semibold hover:underline">
+                حوض #2: توقع انخفاض DO
+              </div>
+            </div>
+
+            <!-- 8. Smart Aeration & Power -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-indigo-500 hover:shadow-md transition cursor-pointer" onclick="navigate('smart-control')">
+              <div class="flex items-center justify-between text-slate-500 mb-2">
+                <span class="text-xs font-bold text-slate-600">مضخات التهوية النشطة</span>
+                <div class="p-2 bg-indigo-50 rounded-lg text-indigo-600">
+                  <i data-lucide="fan" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-indigo-700 tabular-nums" id="dashActivePumps">2 / 4</span>
+                <span class="text-xs text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded font-bold">وضع تلقائي</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-500 font-medium">
+                الاستهلاك اليومي: 24.6 kWh
+              </div>
+            </div>
+          </div>
+
+          <!-- MAIN CHARTS ROW -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Dissolved Oxygen Timeline Chart -->
+            <div class="lg:col-span-2 glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-teal-600"></i>
+                    تغير الأكسجين الذائب (DO) وتوقعات الذكاء الاصطناعي
+                  </h3>
+                  <p class="text-xs text-slate-500">مقارنة بين القراءة المرجعية الحالية والتنبؤ لخطي الـ 15 و 30 دقيقة</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="dashChartPondSelect" onchange="updateDashboardCharts()" class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 focus:outline-none">
+                    <option value="1">حوض #1 - بلطي نيلى ممتاز</option>
+                    <option value="2">حوض #2 - تحضين بلطي</option>
+                    <option value="3">حوض #3 - بلطي أحمر</option>
+                    <option value="4">حوض #4 - تسمين نهائي</option>
+                  </select>
+                </div>
+              </div>
+              <div class="h-64">
+                <canvas id="doTimelineChart"></canvas>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-4">
+                  <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-teal-500"></span> الأكسجين الفعلي (DO Sensor)
+                  </span>
+                  <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-purple-500"></span> توقع AI (Random Forest)
+                  </span>
+                  <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-1 bg-rose-400"></span> الحد الحرج (4.0 mg/L)
+                  </span>
+                </div>
+                <span class="text-[11px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded">R² = 0.94 | MAE = 0.18</span>
+              </div>
+            </div>
+
+            <!-- Water Quality Parameters Radar / Doughnut -->
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-600"></i>
+                  مؤشرات جودة المياه (WQI)
+                </h3>
+                <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">آمن ومستقر</span>
+              </div>
+              <div class="h-56 flex items-center justify-center">
+                <canvas id="waterQualityRadar"></canvas>
+              </div>
+              <div class="mt-2 text-center text-xs text-slate-500">
+                تقييم متعدد المعايير: درجة الحرارة، الحموضة (pH)، المواد الذائبة (TDS)، والعكارة.
+              </div>
+            </div>
+          </div>
+
+          <!-- PONDS SUMMARY & AI INSIGHTS ROW -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Ponds Overview List -->
+            <div class="lg:col-span-2 glass-card rounded-2xl p-5 border-r-4 border-r-teal-500">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="p-2 rounded-lg bg-teal-50 text-teal-600">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold text-navy-900">حالة الأحواض اللحظية</h3>
+                    <p class="text-[11px] text-slate-400">اضغط على أي صف لفتح تفاصيل الحوض الكاملة</p>
+                  </div>
+                </div>
+                <button onclick="navigate('ponds')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 transition">
+                  <span>إدارة الأحواض</span>
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="saas-table-wrap">
+                <table class="w-full text-xs text-right saas-table">
+                  <thead>
+                    <tr>
+                      <th>اسم الحوض</th>
+                      <th>النوع والعدد</th>
+                      <th>الأكسجين (DO)</th>
+                      <th>الحرارة / pH</th>
+                      <th>التهوية</th>
+                      <th>الحالة</th>
+                      <th class="text-center">إجراء</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashPondsTable" class="divide-y divide-slate-100">
+                    <!-- Injected via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- AI Early Warning & System Health -->
+            <div class="glass-card rounded-2xl p-5 border-r-4 border-r-purple-500 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-4 h-4 text-purple-600"></i>
+                    ملخص توقعات AI والإنذار المبكر
+                  </h3>
+                  <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded">توقع 15-60 دقيقة</span>
+                </div>
+                
+                <div class="space-y-3">
+                  <div class="p-3 rounded-lg bg-amber-50/80 border border-amber-200">
+                    <div class="flex items-start gap-2">
+                      <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                      <div>
+                        <h4 class="text-xs font-bold text-amber-900">حوض #2: انخفاض متوقع للأكسجين</h4>
+                        <p class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                          يتوقع الموديل هبوط DO من 5.1 إلى 4.2 mg/L خلال 30 دقيقة بسبب كثافة الأسماك وارتفاع حرارة الظهيرة.
+                        </p>
+                        <div class="mt-2 flex items-center gap-2">
+                          <button onclick="triggerQuickPump(2)" class="text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded transition">
+                            تشغيل التهوية فوراً
+                          </button>
+                          <span class="text-[10px] text-slate-500">تم التنبيه تلقائياً</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="p-3 rounded-lg bg-emerald-50/80 border border-emerald-200">
+                    <div class="flex items-start gap-2">
+                      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                      <div>
+                        <h4 class="text-xs font-bold text-emerald-900">أحواض 1 و 3 و 4 مستقرة</h4>
+                        <p class="text-[11px] text-emerald-800 mt-0.5">
+                          مستويات الأكسجين المتوقعة فوق 6.2 mg/L لجميع الساعات القادمة بدون أي مؤشرات خطر.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100">
+                <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <span>دقة الموديل في آخر 24 ساعة:</span>
+                  <span class="font-bold text-navy-900">94.8%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                  <div class="bg-teal-500 h-1.5 rounded-full" style="width: 94.8%"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- LATEST ACTIVITIES & SENSORS TELEMETRY BAR -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Latest System Activity -->
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2 mb-3">
+                <i data-lucide="clock" class="w-4 h-4 text-slate-500"></i>
+                آخر الأنشطة وسجل النظام اللحظي
+              </h3>
+              <div id="activityLogList" class="space-y-3 text-xs">
+                <!-- Injected via JS -->
+              </div>
+            </div>
+
+            <!-- IoT Gateway & Microcontroller Status -->
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="cpu" class="w-4 h-4 text-teal-600"></i>
+                  بنية إنترنت الأشياء (ESP32 Gateways)
+                </h3>
+                <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">MQTT Online</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span>ESP32 Node A (أحواض 1-2)</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+                  </div>
+                  <div class="font-bold text-navy-900">WiFi RSSI: -58 dBm</div>
+                  <div class="text-[11px] text-slate-400 mt-1">بروتوكول: MQTT over TLS</div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div class="flex items-center justify-between text-slate-500 mb-1">
+                    <span>ESP32 Node B (أحواض 3-4)</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+                  </div>
+                  <div class="font-bold text-navy-900">WiFi RSSI: -62 dBm</div>
+                  <div class="text-[11px] text-slate-400 mt-1">تحديث دوري: كل 5 ثوانٍ</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
+                * جميع الحساسات (DS18B20, pH, TDS, Turbidity) متصلة عبر وحدات معالجة ADC معزولة لمنع التشويش الكهربائي المتبادل داخل المياه.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 2. PONDS MANAGEMENT PAGE -->
+        <!-- ============================================== -->
+        <div id="page-ponds" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-teal-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 border border-teal-200 flex items-center justify-center shrink-0">
+                <i data-lucide="grid" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2 py-0.5 rounded">Pond Inventory & Telemetry</span>
+                <h2 class="text-xl font-bold text-navy-900 mt-0.5">إدارة أحواض المزرعة السمكية</h2>
+                <p class="text-xs text-slate-500">إدارة تفاصيل ومواصفات الأحواض، قراءات الحساسات، والتحكم الفردي في كل حوض</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button onclick="openAddPondModal()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>إضافة حوض جديد</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+              <div class="relative w-full sm:w-64">
+                <input type="text" id="pondSearchInput" oninput="renderPondsCards()" placeholder="بحث برقم الحوض أو نوع السمك..." class="w-full bg-slate-100 text-xs rounded-lg pl-3 pr-8 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5"></i>
+              </div>
+              <select id="pondStatusFilter" onchange="renderPondsCards()" class="bg-slate-100 text-xs rounded-lg px-3 py-2 border border-slate-200 focus:outline-none">
+                <option value="all">جميع الحالات</option>
+                <option value="normal">طبيعي (مستقر)</option>
+                <option value="warning">تحذير (DO منخفض)</option>
+                <option value="critical">حرج</option>
+              </select>
+            </div>
+            <div class="text-xs text-slate-500">
+              عرض <span id="displayedPondCount" class="font-bold text-navy-900">4</span> أحواض مسجلة
+            </div>
+          </div>
+
+          <!-- Ponds Grid Cards -->
+          <div id="pondsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 3. WATER QUALITY MONITORING PAGE -->
+        <!-- ============================================== -->
+        <div id="page-water-quality" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-cyan-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-200 flex items-center justify-center shrink-0">
+                <i data-lucide="droplet" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded">Physicochemical IoT Sensors</span>
+                <h2 class="text-xl font-bold text-navy-900 mt-0.5">مراقبة جودة المياه والحساسات الفيزيوكيميائية</h2>
+                <p class="text-xs text-slate-500">متابعة دقيقة لقراءات DS18B20, pH, TDS, العكارة، والأكسجين الذائب الفعلي</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-500 font-medium">عرض بيانات الحوض:</span>
+              <select id="wqPondSelector" onchange="updateWaterQualityView()" class="text-xs font-bold bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 shadow-sm focus:outline-none">
+                <option value="1">حوض #1 - بلطي نيلي ممتاز</option>
+                <option value="2">حوض #2 - تحضين بلطي</option>
+                <option value="3">حوض #3 - بلطي أحمر</option>
+                <option value="4">حوض #4 - تسمين نهائي</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Time Range Filter Pills -->
+          <div class="flex items-center gap-2 border-b border-slate-200 pb-3">
+            <span class="text-xs text-slate-400 font-medium ml-2">النطاق الزمني:</span>
+            <button onclick="setWqTimeRange('1h')" data-range="1h" class="wq-range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white shadow-sm transition">آخر ساعة</button>
+            <button onclick="setWqTimeRange('24h')" data-range="24h" class="wq-range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition">آخر 24 ساعة</button>
+            <button onclick="setWqTimeRange('7d')" data-range="7d" class="wq-range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition">آخر 7 أيام</button>
+            <button onclick="setWqTimeRange('30d')" data-range="30d" class="wq-range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition">آخر 30 يوماً</button>
+          </div>
+
+          <!-- 5 SENSORS CARDS -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            
+            <!-- Sensor 1: DS18B20 Temp -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-amber-500 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-1">
+                <span class="text-xs font-bold text-navy-900">درجة الحرارة</span>
+                <span class="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-mono">DS18B20</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mb-2">حساس رقمي دقيق ±0.5°C</div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-navy-900" id="sensorTempVal">26.8</span>
+                <span class="text-sm font-bold text-slate-500">°C</span>
+              </div>
+              <div class="space-y-1 text-[11px] pt-2 border-t border-slate-100">
+                <div class="flex justify-between text-slate-500">
+                  <span>المدى المقبول:</span>
+                  <span class="font-semibold text-slate-700">22 - 32 °C</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>أدنى / أعلى:</span>
+                  <span class="font-semibold text-slate-700" id="sensorTempMinMax">25.1 / 28.2</span>
+                </div>
+                <div class="flex items-center gap-1 text-emerald-600 font-bold mt-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> متصل ويعمل بانتظام
+                </div>
+              </div>
+            </div>
+
+            <!-- Sensor 2: Analog pH -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-teal-500 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-1">
+                <span class="text-xs font-bold text-navy-900">حموضة المياه (pH)</span>
+                <span class="text-[10px] bg-teal-50 text-teal-700 px-1.5 py-0.5 rounded font-mono">Analog pH</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mb-2">مسبار زجاجي تماثلي</div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-teal-600" id="sensorPhVal">7.4</span>
+                <span class="text-sm font-bold text-slate-500">pH</span>
+              </div>
+              <div class="space-y-1 text-[11px] pt-2 border-t border-slate-100">
+                <div class="flex justify-between text-slate-500">
+                  <span>المدى المثالي:</span>
+                  <span class="font-semibold text-slate-700">6.5 - 8.5</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>أدنى / أعلى:</span>
+                  <span class="font-semibold text-slate-700" id="sensorPhMinMax">7.1 / 7.8</span>
+                </div>
+                <div class="flex items-center gap-1 text-emerald-600 font-bold mt-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> معاير بـ Buffer 7.0
+                </div>
+              </div>
+            </div>
+
+            <!-- Sensor 3: TDS -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-blue-500 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-1">
+                <span class="text-xs font-bold text-navy-900">الأملاح الذائبة (TDS)</span>
+                <span class="text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-mono">Analog TDS</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mb-2">تقدير التوصيل الكهربائي</div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-navy-900" id="sensorTdsVal">485</span>
+                <span class="text-sm font-bold text-slate-500">ppm</span>
+              </div>
+              <div class="space-y-1 text-[11px] pt-2 border-t border-slate-100">
+                <div class="flex justify-between text-slate-500">
+                  <span>المدى الآمن:</span>
+                  <span class="font-semibold text-slate-700">300 - 800 ppm</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>أدنى / أعلى:</span>
+                  <span class="font-semibold text-slate-700" id="sensorTdsMinMax">420 / 530</span>
+                </div>
+                <div class="flex items-center gap-1 text-emerald-600 font-bold mt-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> قراءة مستقرة
+                </div>
+              </div>
+            </div>
+
+            <!-- Sensor 4: Turbidity -->
+            <div class="glass-card rounded-xl p-4 border-t-4 border-t-slate-500 hover:shadow-md transition">
+              <div class="flex items-center justify-between text-slate-500 mb-1">
+                <span class="text-xs font-bold text-navy-900">درجة العكارة</span>
+                <span class="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-mono">Turbidity</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mb-2">مستشعر ضوئي انعكاسي</div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-navy-900" id="sensorTurbVal">18.5</span>
+                <span class="text-sm font-bold text-slate-500">NTU</span>
+              </div>
+              <div class="space-y-1 text-[11px] pt-2 border-t border-slate-100">
+                <div class="flex justify-between text-slate-500">
+                  <span>المدى الطبيعي:</span>
+                  <span class="font-semibold text-slate-700">&lt; 30 NTU</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>أدنى / أعلى:</span>
+                  <span class="font-semibold text-slate-700" id="sensorTurbMinMax">12.0 / 24.5</span>
+                </div>
+                <div class="flex items-center gap-1 text-emerald-600 font-bold mt-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> شفافية مقبولة للبلطي
+                </div>
+              </div>
+            </div>
+
+            <!-- Sensor 5: Dissolved Oxygen (Reference / Sensor) -->
+            <div class="glass-card rounded-xl p-4 shadow-sm border-2 border-teal-500 bg-gradient-to-b from-teal-50/50 to-white hover:border-teal-600 transition">
+              <div class="flex items-center justify-between text-slate-500 mb-1">
+                <span class="text-xs font-bold text-teal-900">الأكسجين الذائب الفعلي</span>
+                <span class="text-[10px] bg-teal-600 text-white px-1.5 py-0.5 rounded font-mono font-bold">DO Sensor</span>
+              </div>
+              <div class="text-[11px] text-teal-700 mb-2 font-medium">مسبار غلفاني مرجعي مستقل</div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-black text-teal-700" id="sensorDoVal">6.2</span>
+                <span class="text-sm font-bold text-slate-500">mg/L</span>
+              </div>
+              <div class="space-y-1 text-[11px] pt-2 border-t border-teal-100">
+                <div class="flex justify-between text-slate-500">
+                  <span>الحد الحرج الأدنى:</span>
+                  <span class="font-bold text-rose-600">4.0 mg/L</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>أدنى / أعلى:</span>
+                  <span class="font-semibold text-slate-700" id="sensorDoMinMax">5.1 / 7.0</span>
+                </div>
+                <div class="flex items-center gap-1 text-teal-700 font-bold mt-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i> قياس حقيقي مستقل
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- DETAILED HISTORICAL WATER QUALITY CHARTS -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="text-sm font-bold text-navy-900 mb-3 flex items-center justify-between">
+                <span>تغير درجة الحرارة و pH عبر الزمن</span>
+                <span class="text-xs text-slate-400 font-normal">تحديث تلقائي</span>
+              </h3>
+              <div class="h-64">
+                <canvas id="tempPhChart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="text-sm font-bold text-navy-900 mb-3 flex items-center justify-between">
+                <span>تغير الأكسجين الذائب (DO) والمواد الذائبة (TDS)</span>
+                <span class="text-xs text-slate-400 font-normal">ارتباط بيئي</span>
+              </h3>
+              <div class="h-64">
+                <canvas id="doTdsChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCIENTIFIC NOTE ALERT -->
+          <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5"></i>
+            <div class="leading-relaxed">
+              <strong class="font-bold">مبدأ علمي أساسي في المشروع:</strong>
+              لا يتم حساب قيمة الأكسجين الذائب (DO) كمعادلة جبرية بسيطة معتمدة حصراً على pH أو TDS، لأن ذوبانية الأكسجين تتأثر بيولوجياً بالتنفس، التمثيل الضوئي للطحالب، وحركة الرياح. يتم أخذ قراءة DO الفعلية من مسبار أكسجين مستقل، بينما تستخدم خوارزميات الذكاء الاصطناعي جميع المعايير للتنبؤ بالاتجاه المستقبلي (Predictive Forecasting) قبل وقوع الاختناق.
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 4. AI PREDICTION CENTER PAGE -->
+        <!-- ============================================== -->
+        <div id="page-ai-predictions" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-purple-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 border border-purple-200 flex items-center justify-center shrink-0">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold mb-1">
+                  <i data-lucide="brain" class="w-3 h-3"></i>
+                  AquaSense Predictive Machine Learning Engine
+                </div>
+                <h2 class="text-xl font-bold text-navy-900">مركز التنبؤ بالذكاء الاصطناعي (AI Prediction Center)</h2>
+                <p class="text-xs text-slate-500">التنبؤ الاستباقي بمستوى الأكسجين الذائب لتفادي نفوق الأسماك وتشغيل التهوية المبكرة</p>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <button onclick="runModelInferenceSimulation()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>إعادة تدريب / محاكاة الاستدلال اللحظي</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- DO FORECAST CARDS (Now, +15m, +30m, +60m) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <!-- Current DO -->
+            <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between text-slate-400 mb-1 text-xs">
+                <span>القراءة الحالية المرجعية</span>
+                <span class="text-teal-600 font-bold">الآن</span>
+              </div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-navy-900" id="aiPredNow">6.20</span>
+                <span class="text-xs text-slate-500 font-bold">mg/L</span>
+              </div>
+              <div class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i> مستوى آمن ومستقر
+              </div>
+            </div>
+
+            <!-- In 15 Mins -->
+            <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between text-slate-400 mb-1 text-xs">
+                <span>المتوقع بعد 15 دقيقة</span>
+                <span class="text-purple-600 font-bold">+15 min</span>
+              </div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-purple-700" id="aiPred15">5.85</span>
+                <span class="text-xs text-slate-500 font-bold">mg/L</span>
+              </div>
+              <div class="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
+                <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i> انخفاض طفيف متوقع (-0.35)
+              </div>
+            </div>
+
+            <!-- In 30 Mins -->
+            <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between text-slate-400 mb-1 text-xs">
+                <span>المتوقع بعد 30 دقيقة</span>
+                <span class="text-purple-600 font-bold">+30 min</span>
+              </div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-purple-700" id="aiPred30">5.40</span>
+                <span class="text-xs text-slate-500 font-bold">mg/L</span>
+              </div>
+              <div class="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> يقترب من حد الأمان
+              </div>
+            </div>
+
+            <!-- In 60 Mins -->
+            <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200 bg-purple-50/30">
+              <div class="flex items-center justify-between text-slate-400 mb-1 text-xs">
+                <span>المتوقع بعد 60 دقيقة</span>
+                <span class="text-purple-600 font-bold">+60 min</span>
+              </div>
+              <div class="flex items-baseline gap-1 my-2">
+                <span class="text-3xl font-extrabold text-purple-900" id="aiPred60">4.80</span>
+                <span class="text-xs text-slate-500 font-bold">mg/L</span>
+              </div>
+              <div class="text-[11px] text-rose-600 font-bold flex items-center gap-1">
+                <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i> يتطلب تشغيل المضخات آلياً
+              </div>
+            </div>
+
+          </div>
+
+          <!-- FORECAST CHART & RISK INTERPRETATION -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Forecast Curve Chart -->
+            <div class="lg:col-span-2 glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="line-chart" class="w-4 h-4 text-purple-600"></i>
+                  منحنى التنبؤ الزمني (Predictive Trajectory)
+                </h3>
+                <span class="text-xs font-mono bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded font-bold">Confidence Interval 95%</span>
+              </div>
+              <div class="h-64">
+                <canvas id="aiForecastChart"></canvas>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2">
+                * يوضح المنقط الرمادي نطاق الأمان الحرج. يقوم النظام بتشغيل نظام التهوية الذكي قبل وصول المنحنى إلى 5.0 mg/L بـ 20 دقيقة.
+              </p>
+            </div>
+
+            <!-- Risk Explanation & Feature Importance -->
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-navy-900 mb-3 flex items-center gap-2">
+                  <i data-lucide="help-circle" class="w-4 h-4 text-teal-600"></i>
+                  تفسير القرار (Feature Importance)
+                </h3>
+                <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                  لماذا يتوقع الذكاء الاصطناعي انخفاض الأكسجين؟ يقوم الموديل بحساب مساهمة العوامل المختلفة (SHAP Values):
+                </p>
+
+                <div class="space-y-3 text-xs">
+                  <div>
+                    <div class="flex justify-between text-slate-700 font-semibold mb-1">
+                      <span>ارتفاع حرارة المياه (27.5°C)</span>
+                      <span class="text-rose-600 font-bold">42% تأثير</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div class="bg-rose-500 h-2 rounded-full" style="width: 42%"></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-slate-700 font-semibold mb-1">
+                      <span>كثافة الكتلة الحيوية للحوض</span>
+                      <span class="text-amber-600 font-bold">28% تأثير</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div class="bg-amber-500 h-2 rounded-full" style="width: 28%"></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-slate-700 font-semibold mb-1">
+                      <span>مستوى العكارة ومعدل التمثيل الضوئي</span>
+                      <span class="text-teal-600 font-bold">18% تأثير</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div class="bg-teal-500 h-2 rounded-full" style="width: 18%"></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between text-slate-700 font-semibold mb-1">
+                      <span>سجل تشغيل التهوية السابق (Lag 30)</span>
+                      <span class="text-blue-600 font-bold">12% تأثير</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div class="bg-blue-500 h-2 rounded-full" style="width: 12%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200 text-[11px] text-slate-600">
+                <strong>القرار المقترح:</strong> يوصي النظام بتشغيل مضخة الهواء بحوض #2 لمدة 45 دقيقة لمنع الانخفاض المتوقع.
+              </div>
+            </div>
+
+          </div>
+
+          <!-- MODELS BENCHMARK COMPARISON TABLE -->
+          <div class="glass-card rounded-2xl p-5 border-r-4 border-r-amber-500">
+            <h3 class="text-sm font-bold text-navy-900 mb-2 flex items-center gap-2">
+              <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+              مقارنة أداء خوارزميات تعلم الآلة (ML Models Evaluation Benchmark)
+            </h3>
+            <p class="text-xs text-slate-500 mb-4">
+              تم تدريب وتقييم الخوارزميات على مجموعة بيانات استزراع سمكي تجريبية، واستخدام مقاييس الخطأ المعيارية (MAE, RMSE, R²):
+            </p>
+
+            <div class="saas-table-wrap">
+              <table class="w-full text-xs text-right saas-table">
+                <thead>
+                  <tr>
+                    <th>الخوارزمية (Model)</th>
+                    <th>متوسط الخطأ المطلق (MAE)</th>
+                    <th>جذر متوسط مربع الخطأ (RMSE)</th>
+                    <th>معامل التحديد (R² Score)</th>
+                    <th>زمن الاستدلال (Latency)</th>
+                    <th>الحالة في المنصة</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr class="bg-teal-50/50 hover:bg-teal-50 transition">
+                    <td class="font-bold text-navy-900">
+                      <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-teal-500 shrink-0"></span>
+                        <span>Random Forest Regressor (100 Trees)</span>
+                      </div>
+                    </td>
+                    <td class="font-mono tabular-nums text-teal-800 font-bold">0.14 mg/L</td>
+                    <td class="font-mono tabular-nums text-teal-800 font-bold">0.19 mg/L</td>
+                    <td class="font-mono tabular-nums text-teal-800 font-bold">0.952</td>
+                    <td class="font-mono tabular-nums text-slate-600">4.2 ms</td>
+                    <td><span class="bg-teal-600 text-white font-bold px-2.5 py-1 rounded-full text-[10px]">النموذج النشط المعتمد</span></td>
+                  </tr>
+                  <tr class="even:bg-slate-50/60 hover:bg-purple-50/40 transition">
+                    <td class="font-bold text-navy-900">
+                      <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0"></span>
+                        <span>XGBoost Regressor</span>
+                      </div>
+                    </td>
+                    <td class="font-mono tabular-nums text-slate-700">0.16 mg/L</td>
+                    <td class="font-mono tabular-nums text-slate-700">0.22 mg/L</td>
+                    <td class="font-mono tabular-nums text-slate-700">0.938</td>
+                    <td class="font-mono tabular-nums text-slate-600">6.8 ms</td>
+                    <td><span class="bg-purple-100 text-purple-800 border border-purple-200 font-semibold px-2.5 py-1 rounded-full text-[10px]">نموذج احتياطي متاح</span></td>
+                  </tr>
+                  <tr class="even:bg-slate-50/60 hover:bg-slate-100/60 transition">
+                    <td class="font-bold text-navy-900">
+                      <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+                        <span>Linear Regression (Baseline)</span>
+                      </div>
+                    </td>
+                    <td class="font-mono tabular-nums text-slate-700">0.42 mg/L</td>
+                    <td class="font-mono tabular-nums text-slate-700">0.58 mg/L</td>
+                    <td class="font-mono tabular-nums text-slate-700">0.710</td>
+                    <td class="font-mono tabular-nums text-slate-600">0.8 ms</td>
+                    <td><span class="bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full text-[10px]">لأغراض المقارنة فقط</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 5. SMART CONTROL SYSTEM PAGE -->
+        <!-- ============================================== -->
+        <div id="page-smart-control" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-amber-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                <i data-lucide="fan" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold mb-1">
+                  <i data-lucide="zap" class="w-3 h-3"></i>
+                  IoT Automation & Aeration Actuators
+                </div>
+                <h2 class="text-xl font-bold text-navy-900">نظام التحكم الذكي في التهوية والمضخات</h2>
+                <p class="text-xs text-slate-500">التحكم في مضخات الهواء (Air Pumps)، التبديل بين الوضع التلقائي واليدوي، وتأمين استقرار الأكسجين</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-500">وضع التحكم العام:</span>
+              <div class="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-100 text-xs font-bold">
+                <button onclick="setGlobalControlMode('auto')" id="modeBtnAuto" class="px-3 py-1 rounded-md bg-teal-600 text-white shadow-sm transition">تلقائي (Automatic)</button>
+                <button onclick="setGlobalControlMode('manual')" id="modeBtnManual" class="px-3 py-1 rounded-md text-slate-600 hover:text-navy-900 transition">يدوي (Manual)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOGICAL SAFETY INTERLOCK BOX -->
+          <div class="p-4 rounded-xl bg-slate-900 text-slate-200 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/30">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-white">منطق الحماية الآمن (Safety Interlock Policy)</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                  إذا انخفض الأكسجين الفعلي المقاس (DO Sensor) عن 5.0 mg/L، يتم تشغيل المضخة فوراً دون انتظار، حتى لو تعطل موديل الذكاء الاصطناعي. لا يتم إيقاف التهوية اعتماداً على التوقع بمفرده لضمان سلامة القطيع.
+                </p>
+              </div>
+            </div>
+            <div class="shrink-0 text-left">
+              <span class="text-[11px] bg-teal-500/10 text-teal-300 border border-teal-500/20 px-2.5 py-1 rounded-full font-mono">
+                Interlock Status: ACTIVE
+              </span>
+            </div>
+          </div>
+
+          <!-- 4 PONDS PUMPS CONTROLLERS -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="pumpsGrid">
+            <!-- Injected via JS -->
+          </div>
+
+          <!-- ENERGY CONSUMPTION & UPTIME METRICS -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="text-sm font-bold text-navy-900 mb-2">إجمالي ساعات التشغيل اليومية</h3>
+              <div class="text-3xl font-extrabold text-navy-900">18.4 <span class="text-xs font-normal text-slate-500">ساعة لجميع المضخات</span></div>
+              <p class="text-xs text-slate-400 mt-1">توفير 32% من الطاقة مقارنة بالتشغيل المستمر غير الذكي</p>
+            </div>
+
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="text-sm font-bold text-navy-900 mb-2">استهلاك الطاقة الكهربائية التقديري</h3>
+              <div class="text-3xl font-extrabold text-teal-600">24.6 <span class="text-xs font-normal text-slate-500">kWh اليوم</span></div>
+              <p class="text-xs text-slate-400 mt-1">بناءً على مضخات تهوية بقدرة 1.5 حصان</p>
+            </div>
+
+            <div class="glass-card rounded-xl p-5 shadow-sm border border-slate-200">
+              <h3 class="text-sm font-bold text-navy-900 mb-2">حالة الاتصال والريليهات (Relays)</h3>
+              <div class="text-3xl font-extrabold text-emerald-600">4 / 4 <span class="text-xs font-normal text-slate-500">مرحلات نشطة</span></div>
+              <p class="text-xs text-slate-400 mt-1">استجابة سريعة عبر بروتوكول MQTT خلال 45ms</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 6. ALERTS & NOTIFICATIONS PAGE -->
+        <!-- ============================================== -->
+        <div id="page-alerts" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-rose-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded">Early Warning & Incidents</span>
+                <h2 class="text-xl font-bold text-navy-900 mt-0.5">مركز التنبيهات والإنذار المبكر</h2>
+                <p class="text-xs text-slate-500">متابعة الحالات الطارئة، توقعات انخفاض الأكسجين، وانقطاع الحساسات</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="markAllAlertsAsRead()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-lg border border-slate-200 transition">
+                تحديد الكل كمقروء
+              </button>
+            </div>
+          </div>
+
+          <!-- Alert Filters Bar -->
+          <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-slate-500 font-medium">تصفية حسب:</span>
+              <button onclick="filterAlerts('all')" data-alert-filter="all" class="alert-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-600 text-white">الكل (<span id="allAlertCount">0</span>)</button>
+              <button onclick="filterAlerts('critical')" data-alert-filter="critical" class="alert-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-rose-700 hover:bg-rose-50">حرج</button>
+              <button onclick="filterAlerts('warning')" data-alert-filter="warning" class="alert-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-amber-700 hover:bg-amber-50">تحذير</button>
+              <button onclick="filterAlerts('info')" data-alert-filter="info" class="alert-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-blue-700 hover:bg-blue-50">معلومات</button>
+            </div>
+            
+            <div class="text-xs text-slate-500">
+              يتم تحديث التنبيهات تلقائياً عند تجاوز الحدود الآمنة
+            </div>
+          </div>
+
+          <!-- Alerts Detailed List -->
+          <div id="alertsFullList" class="space-y-3">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 7. REPORTS & ANALYTICS PAGE -->
+        <!-- ============================================== -->
+        <div id="page-reports" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
+                <i data-lucide="file-bar-chart" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Analytics & Official Exports</span>
+                <h2 class="text-xl font-bold text-navy-900 mt-0.5">التقارير والتحليلات البيئية والإنتاجية</h2>
+                <p class="text-xs text-slate-500">استخراج تقارير دورية شاملة لحالة المياه، كفاءة الأكسجين، وسجلات التشغيل</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="exportReportsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>تصدير ملف CSV</span>
+              </button>
+              <button onclick="printReportPDF()" class="bg-navy-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>طباعة تقرير PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Report Config Bar -->
+          <div class="glass-card rounded-xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">نوع التقرير:</label>
+              <select id="reportTypeSelect" onchange="generateReportView()" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                <option value="daily">تقرير الجودة والتشغيل اليومي</option>
+                <option value="weekly">تقرير أداء المزرعة الأسبوعي</option>
+                <option value="monthly">تقرير إنتاجي شهري شامل</option>
+                <option value="ai">تقرير كفاءة وتوقعات الذكاء الاصطناعي</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">الحوض المستهدف:</label>
+              <select id="reportPondSelect" onchange="generateReportView()" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                <option value="all">جميع الأحواض (المزرعة كاملة)</option>
+                <option value="1">حوض #1 - بلطي نيلي ممتاز</option>
+                <option value="2">حوض #2 - تحضين بلطي</option>
+                <option value="3">حوض #3 - بلطي أحمر</option>
+                <option value="4">حوض #4 - تسمين نهائي</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">الفترة الزمنية:</label>
+              <input type="date" id="reportDate" value="2026-11-23" onchange="generateReportView()" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+            </div>
+          </div>
+
+          <!-- Printable Report Container -->
+          <div id="printableReport" class="glass-card rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6 bg-white">
+            <!-- Header for print -->
+            <div class="border-b border-slate-200 pb-4 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-navy-900" id="reportHeaderTitle">تقرير المزرعة الرسمي - AquaSense AI</h3>
+                <p class="text-xs text-slate-500" id="reportHeaderSubtitle">تاريخ الاستخراج: 23 نوفمبر 2026 | المشرف: م. أحمد المنصوري</p>
+              </div>
+              <div class="text-left">
+                <span class="text-xs font-bold bg-teal-50 text-teal-700 px-3 py-1 rounded-full border border-teal-200">
+                  حالة المزرعة: مستقرة وجيدة جداً
+                </span>
+              </div>
+            </div>
+
+            <!-- Report KPI Highlights -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <span class="text-[11px] text-slate-500">متوسط الأكسجين (DO)</span>
+                <div class="text-xl font-bold text-teal-600">6.18 mg/L</div>
+                <span class="text-[10px] text-emerald-600">ضمن المعايير الآمنة</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <span class="text-[11px] text-slate-500">متوسط الحرارة</span>
+                <div class="text-xl font-bold text-navy-900">26.4 °C</div>
+                <span class="text-[10px] text-slate-500">مثالية للبلطي</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <span class="text-[11px] text-slate-500">ساعات التهوية التلقائية</span>
+                <div class="text-xl font-bold text-amber-600">4.5 ساعات/حوض</div>
+                <span class="text-[10px] text-slate-500">استجابة للتوقعات</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <span class="text-[11px] text-slate-500">معدل البقاء المقدر</span>
+                <div class="text-xl font-bold text-emerald-600">98.2%</div>
+                <span class="text-[10px] text-emerald-600">ممتاز جداً</span>
+              </div>
+            </div>
+
+            <!-- Report Detailed Data Table -->
+            <div>
+              <h4 class="text-xs font-bold text-navy-900 mb-3 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                جدول الملخص الإحصائي للأحواض
+              </h4>
+              <div class="saas-table-wrap">
+                <table class="w-full text-xs text-right saas-table">
+                  <thead>
+                    <tr>
+                      <th>الحوض</th>
+                      <th>نوع وعدد الأسماك</th>
+                      <th>متوسط DO</th>
+                      <th>أدنى DO مسجل</th>
+                      <th>متوسط pH</th>
+                      <th>متوسط TDS</th>
+                      <th>تشغيل التهوية</th>
+                      <th>التقييم العام</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr class="even:bg-slate-50/60 hover:bg-teal-50/40 transition">
+                      <td class="font-bold text-navy-900">حوض #1 (نيلي)</td>
+                      <td>12,000 سمكة</td>
+                      <td class="text-teal-700 font-mono font-bold tabular-nums">6.4 mg/L</td>
+                      <td class="text-slate-600 font-mono tabular-nums">5.8 mg/L</td>
+                      <td class="font-mono tabular-nums">7.4</td>
+                      <td class="font-mono tabular-nums">480 ppm</td>
+                      <td class="tabular-nums">3.2 ساعات</td>
+                      <td><span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold text-[10px]">ممتاز</span></td>
+                    </tr>
+                    <tr class="even:bg-slate-50/60 hover:bg-amber-50/40 transition">
+                      <td class="font-bold text-navy-900">حوض #2 (تحضين)</td>
+                      <td>15,000 أصبعية</td>
+                      <td class="text-amber-700 font-mono font-bold tabular-nums">5.2 mg/L</td>
+                      <td class="text-rose-600 font-mono font-bold tabular-nums">4.2 mg/L</td>
+                      <td class="font-mono tabular-nums">7.2</td>
+                      <td class="font-mono tabular-nums">510 ppm</td>
+                      <td class="tabular-nums">6.8 ساعات</td>
+                      <td><span class="bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold text-[10px]">جيد (مراقب)</span></td>
+                    </tr>
+                    <tr class="even:bg-slate-50/60 hover:bg-teal-50/40 transition">
+                      <td class="font-bold text-navy-900">حوض #3 (أحمر)</td>
+                      <td>10,000 سمكة</td>
+                      <td class="text-teal-700 font-mono font-bold tabular-nums">6.3 mg/L</td>
+                      <td class="text-slate-600 font-mono tabular-nums">5.5 mg/L</td>
+                      <td class="font-mono tabular-nums">7.5</td>
+                      <td class="font-mono tabular-nums">460 ppm</td>
+                      <td class="tabular-nums">4.0 ساعات</td>
+                      <td><span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold text-[10px]">ممتاز</span></td>
+                    </tr>
+                    <tr class="even:bg-slate-50/60 hover:bg-teal-50/40 transition">
+                      <td class="font-bold text-navy-900">حوض #4 (تسمين)</td>
+                      <td>9,000 سمكة</td>
+                      <td class="text-teal-700 font-mono font-bold tabular-nums">6.1 mg/L</td>
+                      <td class="text-slate-600 font-mono tabular-nums">5.3 mg/L</td>
+                      <td class="font-mono tabular-nums">7.3</td>
+                      <td class="font-mono tabular-nums">490 ppm</td>
+                      <td class="tabular-nums">4.4 ساعات</td>
+                      <td><span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold text-[10px]">ممتاز</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Signatures Section for Academic Submission -->
+            <div class="pt-6 border-t border-slate-200 grid grid-cols-2 text-xs text-slate-600">
+              <div>
+                <p class="font-bold">مشرف المشروع الأكاديمي:</p>
+                <p class="text-slate-400 mt-4">....................................................</p>
+              </div>
+              <div class="text-left">
+                <p class="font-bold">فريق إعداد وتطوير AquaSense AI:</p>
+                <p class="text-slate-400 mt-4">قسم هندسة الحاسبات والنظم الذكية</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 8. SETTINGS PAGE -->
+        <!-- ============================================== -->
+        <div id="page-settings" class="page-content hidden space-y-6">
+          <div class="section-header-card rounded-2xl p-5 border-r-4 border-r-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2 py-0.5 rounded">System Configuration</span>
+                <h2 class="text-xl font-bold text-navy-900 mt-0.5">إعدادات المنصة وتهيئة الحساسات</h2>
+                <p class="text-xs text-slate-500">تخصيص بيانات المزرعة، حدود التنبيهات، وحسابات المشرفين</p>
+              </div>
+            </div>
+            <div>
+              <button onclick="saveAllSettings()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                حفظ التغييرات
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Farm Info & Profile -->
+            <div class="glass-card rounded-xl p-5 border-t-4 border-t-teal-500 space-y-4">
+              <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                <i data-lucide="building" class="w-4 h-4 text-teal-600"></i>
+                بيانات المزرعة والمشرف
+              </h3>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المنشأة / المزرعة:</label>
+                <input type="text" id="settingFarmName" value="مزرعة الدلتا الذكية للاستزراع المكثف" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">الموقع الجغرافي:</label>
+                <input type="text" id="settingFarmLocation" value="كفر الشيخ - جمهورية مصر العربية" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المشرف المسؤول:</label>
+                <input type="text" id="settingAdminName" value="م. أحمد المنصوري" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">البريد الإلكتروني للإشعارات:</label>
+                <input type="email" id="settingEmail" value="admin@aquasense-ai.edu.eg" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+              </div>
+            </div>
+
+            <!-- Sensor Thresholds Configuration -->
+            <div class="glass-card rounded-xl p-5 border-t-4 border-t-amber-500 space-y-4">
+              <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-amber-600"></i>
+                حدود التنبيهات ومعايير الأمان (Thresholds)
+              </h3>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">الحد الأدنى للأكسجين الذائب (DO Critical):</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="thresholdDO" value="5.0" step="0.1" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                  <span class="text-xs text-slate-500 font-bold shrink-0">mg/L</span>
+                </div>
+                <span class="text-[10px] text-slate-400">يتم إطلاق إنذار فوري وتشغيل المضخات عند النزول عنه</span>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">الحد الأقصى لدرجة الحرارة:</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="thresholdTempMax" value="32.0" step="0.5" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                  <span class="text-xs text-slate-500 font-bold shrink-0">°C</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">نطاق درجة الحموضة الآمن (pH Range):</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="number" id="thresholdPhMin" value="6.5" step="0.1" placeholder="أدنى pH" class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                  <input type="number" id="thresholdPhMax" value="8.5" step="0.1" placeholder="أعلى pH" class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">الحد الأقصى للمواد الذائبة (TDS Limit):</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="thresholdTds" value="800" step="10" class="w-full text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2">
+                  <span class="text-xs text-slate-500 font-bold shrink-0">ppm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- System & Demo Reset Controls -->
+            <div class="glass-card rounded-xl p-5 border-t-4 border-t-purple-500 space-y-4 flex flex-col justify-between">
+              <div class="space-y-4">
+                <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="terminal" class="w-4 h-4 text-purple-600"></i>
+                  إدارة المحاكاة والبيانات التجريبية
+                </h3>
+
+                <div class="space-y-3 text-xs">
+                  <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <div>
+                      <h4 class="font-bold text-navy-900">وضع المحاكاة اللحظي (Telemetry Simulator)</h4>
+                      <p class="text-[11px] text-slate-400">توليد قراءات عشوائية ضمن النطاقات الآمنة</p>
+                    </div>
+                    <input type="checkbox" id="settingSimActive" checked class="w-4 h-4 text-teal-600 rounded">
+                  </div>
+
+                  <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <div>
+                      <h4 class="font-bold text-navy-900">إشعارات التنبيه الصوتية</h4>
+                      <p class="text-[11px] text-slate-400">تشغيل نغمة تحذير عند الحالات الحرجة</p>
+                    </div>
+                    <input type="checkbox" id="settingSoundAlerts" checked class="w-4 h-4 text-teal-600 rounded">
+                  </div>
+                </div>
+
+                <div class="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs space-y-2">
+                  <h4 class="font-bold text-rose-900">إعادة ضبط البيانات التجريبية:</h4>
+                  <p class="text-[11px] text-rose-700">
+                    إذا أردت إعادة النظام لحالته الأولية لمشروع التخرج ومسح الأحواض أو الفحوصات الإضافية.
+                  </p>
+                  <button onclick="resetDemoData()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded transition">
+                    استعادة بيانات المصنع التجريبية
+                  </button>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-slate-400 pt-3 border-t border-slate-100">
+                AquaSense AI Engine v1.2.4-grad-release
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL: ADD / EDIT POND -->
+  <!-- ============================================== -->
+  <div id="pondModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-navy-900" id="pondModalTitle">إضافة حوض استزراع جديد</h3>
+        <button onclick="closePondModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="pondForm" onsubmit="savePondForm(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="pondModalId">
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">اسم أو كود الحوض:</label>
+          <input type="text" id="pondNameInput" required placeholder="مثال: حوض #5 - تفريخ بلطي" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">نوع الأسماك:</label>
+            <select id="pondFishTypeInput" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+              <option value="بلطي نيلي (Nile Tilapia)">بلطي نيلي (Nile Tilapia)</option>
+              <option value="بلطي أحمر (Red Tilapia)">بلطي أحمر (Red Tilapia)</option>
+              <option value="بلطي أزرق (Blue Tilapia)">بلطي أزرق (Blue Tilapia)</option>
+              <option value="سمك البوري (Mullet)">سمك البوري (Mullet)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">عدد الأسماك التقريبي:</label>
+            <input type="number" id="pondFishCountInput" required value="10000" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">سعة المياه (متر مكعب):</label>
+            <input type="number" id="pondCapacityInput" required value="400" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">الأبعاد (طول × عرض × عمق):</label>
+            <input type="text" id="pondDimensionsInput" required value="20m × 10m × 2m" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">عدد الحساسات المتصلة:</label>
+            <input type="number" id="pondSensorsCountInput" required value="5" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">حالة الحوض:</label>
+            <select id="pondStatusInput" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+              <option value="normal">طبيعي (مستقر)</option>
+              <option value="warning">تحذير (DO منخفض)</option>
+              <option value="critical">حرج (خطر اختناق)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button type="button" onclick="closePondModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold transition">
+            إلغاء
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-teal-600 text-white hover:bg-teal-700 font-bold transition">
+            حفظ الحوض
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL: POND DETAILS FULL VIEW -->
+  <!-- ============================================== -->
+  <div id="pondDetailsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-navy-900" id="pondDetailTitle">تفاصيل حوض #1</h3>
+          <p class="text-xs text-slate-500" id="pondDetailSubtitle">بلطي نيلي ممتاز - تسمين دورة أولى</p>
+        </div>
+        <button onclick="closePondDetailsModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs" id="pondDetailContent">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 left-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ============================================== -->
+  <!-- JAVASCRIPT STATE STORE & CONTROLLERS -->
+  <!-- ============================================== -->
+  <script>
+    // --- 1. Central Data Store & Initial Mock Data ---
+    const initialPonds = [
+      {
+        id: 1,
+        name: "حوض #1 - بلطي نيلي ممتاز",
+        fishType: "بلطي نيلي (Nile Tilapia)",
+        fishCount: 12000,
+        capacity: 450,
+        dimensions: "20m × 15m × 1.5m",
+        status: "normal",
+        sensorsCount: 5,
+        temp: 26.8,
+        ph: 7.4,
+        tds: 485,
+        turbidity: 18.5,
+        do: 6.4,
+        predictedDO: 6.1,
+        pumpStatus: "ON",
+        pumpMode: "auto",
+        pumpRuntime: "4h 20m",
+        powerKW: 1.1,
+        lastUpdated: "الآن"
+      },
+      {
+        id: 2,
+        name: "حوض #2 - تحضين بلطي",
+        fishType: "بلطي نيلي (إصبعيات)",
+        fishCount: 15000,
+        capacity: 350,
+        dimensions: "18m × 12m × 1.6m",
+        status: "warning",
+        sensorsCount: 5,
+        temp: 27.6,
+        ph: 7.2,
+        tds: 512,
+        turbidity: 22.0,
+        do: 5.1,
+        predictedDO: 4.2, // Will trigger alert
+        pumpStatus: "OFF",
+        pumpMode: "auto",
+        pumpRuntime: "6h 45m",
+        powerKW: 1.5,
+        lastUpdated: "منذ دقيقة"
+      },
+      {
+        id: 3,
+        name: "حوض #3 - بلطي أحمر",
+        fishType: "بلطي أحمر (Red Tilapia)",
+        fishCount: 10000,
+        capacity: 400,
+        dimensions: "20m × 12m × 1.7m",
+        status: "normal",
+        sensorsCount: 5,
+        temp: 26.2,
+        ph: 7.5,
+        tds: 460,
+        turbidity: 16.0,
+        do: 6.3,
+        predictedDO: 6.2,
+        pumpStatus: "ON",
+        pumpMode: "auto",
+        pumpRuntime: "3h 10m",
+        powerKW: 1.2,
+        lastUpdated: "الآن"
+      },
+      {
+        id: 4,
+        name: "حوض #4 - تسمين نهائي",
+        fishType: "بلطي نيلي تجاري",
+        fishCount: 9000,
+        capacity: 500,
+        dimensions: "25m × 15m × 1.8m",
+        status: "normal",
+        sensorsCount: 5,
+        temp: 26.5,
+        ph: 7.3,
+        tds: 495,
+        turbidity: 19.0,
+        do: 6.1,
+        predictedDO: 5.9,
+        pumpStatus: "OFF",
+        pumpMode: "manual",
+        pumpRuntime: "5h 15m",
+        powerKW: 1.4,
+        lastUpdated: "منذ دقيقتين"
+      }
+    ];
+
+    const initialAlerts = [
+      {
+        id: 101,
+        type: "warning",
+        category: "توقع أكسجين",
+        pondId: 2,
+        pondName: "حوض #2 - تحضين بلطي",
+        title: "توقع انخفاض الأكسجين الذائب (AI Early Warning)",
+        desc: "يتنبأ موديل Random Forest بانخفاض DO إلى 4.2 mg/L خلال 30 دقيقة بسبب حرارة المياه وكثافة الأسماك.",
+        time: "منذ 8 دقائق",
+        isRead: false,
+        isResolved: false
+      },
+      {
+        id: 102,
+        type: "critical",
+        category: "جودة المياه",
+        pondId: 2,
+        pondName: "حوض #2 - تحضين بلطي",
+        title: "ارتفاع درجة الحرارة ومؤشر العكارة",
+        desc: "وصلت حرارة المياه إلى 27.6 °C مع ارتفاع العكارة إلى 22.0 NTU؛ يوصى بمراقبة الأكسجين وتنشيط التهوية.",
+        time: "منذ 25 دقيقة",
+        isRead: false,
+        isResolved: false
+      },
+      {
+        id: 103,
+        type: "info",
+        category: "نظام التحكم",
+        pondId: 1,
+        pondName: "حوض #1 - بلطي نيلي ممتاز",
+        title: "تشغيل مضخة الهواء آلياً",
+        desc: "تم تشغيل نظام التهوية الذكي وفق جدول التبديل الدوري للحفاظ على تشبع الأكسجين.",
+        time: "منذ ساعة",
+        isRead: true,
+        isResolved: true
+      }
+    ];
+
+    let ponds = JSON.parse(localStorage.getItem('aquasense_ponds')) || initialPonds;
+    let alerts = JSON.parse(localStorage.getItem('aquasense_alerts')) || initialAlerts;
+    // Migrate away any legacy fish-disease alert cached in localStorage
+    if (alerts.some(a => a.category === 'أمراض الأسماك' || (a.title && a.title.includes('Fin Rot')))) {
+      alerts = JSON.parse(JSON.stringify(initialAlerts));
+      localStorage.setItem('aquasense_alerts', JSON.stringify(alerts));
+    }
+    let globalControlMode = "auto";
+    let activePage = "dashboard";
+    let isEnglish = false;
+
+    // Charts instances container
+    let doTimelineChartInstance = null;
+    let waterQualityRadarInstance = null;
+    let tempPhChartInstance = null;
+    let doTdsChartInstance = null;
+    let aiForecastChartInstance = null;
+
+    // --- 2. Clock & Initialization ---
+    function initSystem() {
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderAllViews();
+      lucide.createIcons();
+      initCharts();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('systemClock').innerText = now.toLocaleTimeString('ar-EG');
+    }
+
+    function saveState() {
+      localStorage.setItem('aquasense_ponds', JSON.stringify(ponds));
+      localStorage.setItem('aquasense_alerts', JSON.stringify(alerts));
+    }
+
+    function handleGlobalSearch(query) {
+      const q = (query || '').trim();
+      const pondSearch = document.getElementById('pondSearchInput');
+      if (pondSearch) pondSearch.value = q;
+      if (q.length > 0 && activePage !== 'ponds') {
+        navigate('ponds');
+      }
+      renderPondsCards();
+    }
+
+    // --- 3. Navigation Controller ---
+    function navigate(pageId) {
+      activePage = pageId;
+      document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update Nav active style
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        if (btn.getAttribute('data-page') === pageId) {
+          btn.className = "nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-white bg-teal-600/90 shadow-sm";
+        } else {
+          btn.className = "nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800";
+        }
+      });
+
+      // Update Top Header Titles
+      const titles = {
+        'dashboard': ['مركز التحكم والمراقبة الرئيسي', 'نظرة شاملة ولحظية على مؤشرات جودة المياه، التنبؤات، وحالة المضخات'],
+        'ponds': ['إدارة أحواض المزرعة السمكية', 'إدارة تفاصيل ومواصفات الأحواض، قراءات الحساسات، والتحكم الفردي في كل حوض'],
+        'water-quality': ['مراقبة جودة المياه والحساسات', 'متابعة دقيقة لقراءات DS18B20, pH, TDS, العكارة، والأكسجين الذائب الفعلي'],
+        'ai-predictions': ['مركز التنبؤ بالذكاء الاصطناعي', 'التنبؤ الاستباقي بمستوى الأكسجين الذائب لتفادي نفوق الأسماك'],
+        'smart-control': ['نظام التحكم الذكي في التهوية والمضخات', 'التحكم في مضخات الهواء، التبديل بين الوضع التلقائي واليدوي، وتأمين الأكسجين'],
+        'alerts': ['مركز التنبيهات والإنذار المبكر', 'متابعة الحالات الطارئة، توقعات انخفاض الأكسجين، وانقطاع الحساسات'],
+        'reports': ['التقارير والتحليلات البيئية والإنتاجية', 'استخراج تقارير دورية شاملة لحالة المياه، كفاءة الأكسجين، وسجلات التشغيل'],
+        'settings': ['إعدادات المنصة وتهيئة الحساسات', 'تخصيص بيانات المزرعة، حدود التنبيهات، وحسابات المشرفين']
+      };
+
+      if (titles[pageId]) {
+        document.getElementById('pageTitle').innerText = titles[pageId][0];
+        document.getElementById('pageSubtitle').innerText = titles[pageId][1];
+      }
+
+      // Close mobile sidebar if open
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('hidden');
+      }
+
+      // Re-trigger layout charts resize
+      setTimeout(() => {
+        if (pageId === 'dashboard' && doTimelineChartInstance) doTimelineChartInstance.resize();
+        if (pageId === 'water-quality' && tempPhChartInstance) { tempPhChartInstance.resize(); doTdsChartInstance.resize(); }
+        if (pageId === 'ai-predictions' && aiForecastChartInstance) aiForecastChartInstance.resize();
+      }, 50);
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('hidden');
+    }
+
+    function toggleLanguage() {
+      isEnglish = !isEnglish;
+      const html = document.documentElement;
+      const langBtn = document.getElementById('langBtn');
+      if (isEnglish) {
+        html.setAttribute('dir', 'ltr');
+        html.setAttribute('lang', 'en');
+        html.classList.add('en-mode');
+        langBtn.innerHTML = '<i data-lucide="globe" class="w-3.5 h-3.5"></i> <span>العربية</span>';
+        showToast('Switched to English interface mode', 'info');
+      } else {
+        html.setAttribute('dir', 'rtl');
+        html.setAttribute('lang', 'ar');
+        html.classList.remove('en-mode');
+        langBtn.innerHTML = '<i data-lucide="globe" class="w-3.5 h-3.5"></i> <span>English</span>';
+        showToast('تم التبديل إلى الواجهة العربية', 'info');
+      }
+      lucide.createIcons();
+    }
+
+    // --- 4. Renderers ---
+    function renderAllViews() {
+      renderDashboardStats();
+      renderDashboardTable();
+      renderPondsCards();
+      renderAlerts();
+      renderSmartControlPumps();
+      renderActivityLogs();
+    }
+
+    function renderDashboardStats() {
+      document.getElementById('dashPondCount').innerText = ponds.length;
+      document.getElementById('sidebarPondCount').innerText = ponds.length;
+
+      const avgDO = (ponds.reduce((acc, p) => acc + p.do, 0) / ponds.length).toFixed(2);
+      const avgTemp = (ponds.reduce((acc, p) => acc + p.temp, 0) / ponds.length).toFixed(1);
+      const activePumps = ponds.filter(p => p.pumpStatus === 'ON').length;
+
+      document.getElementById('dashAvgDO').innerText = avgDO;
+      document.getElementById('dashAvgTemp').innerText = avgTemp;
+      const activePumpsEl = document.getElementById('dashActivePumps');
+      if (activePumpsEl) activePumpsEl.innerText = `${activePumps} / ${ponds.length}`;
+
+      const unreadAlerts = alerts.filter(a => !a.isResolved).length;
+      document.getElementById('dashAlertCount').innerText = unreadAlerts;
+      document.getElementById('sidebarAlertCount').innerText = unreadAlerts;
+      const badge = document.getElementById('unreadBadge');
+      if (unreadAlerts > 0) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderDashboardTable() {
+      const tbody = document.getElementById('dashPondsTable');
+      tbody.innerHTML = '';
+      ponds.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.className = "even:bg-slate-50/60 hover:bg-teal-50/40 transition cursor-pointer";
+        tr.onclick = () => openPondDetails(p.id);
+
+        const statusBadges = {
+          'normal': '<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-0.5 rounded-full text-[10px]">طبيعي</span>',
+          'warning': '<span class="bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-0.5 rounded-full text-[10px]">تحذير</span>',
+          'critical': '<span class="bg-rose-100 text-rose-800 border border-rose-200 font-bold px-2.5 py-0.5 rounded-full text-[10px]">حرج</span>'
+        };
+
+        const pumpBadge = p.pumpStatus === 'ON' 
+          ? '<span class="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-bold text-[10px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span> تعمل</span>'
+          : '<span class="inline-flex items-center text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full font-medium text-[10px]">متوقفة</span>';
+
+        tr.innerHTML = `
+          <td class="font-bold text-navy-900 whitespace-nowrap">${p.name}</td>
+          <td class="text-slate-600 tabular-nums">${p.fishCount.toLocaleString()} سمكة <span class="text-slate-400">(${p.fishType.split(' ')[0]})</span></td>
+          <td class="font-mono font-bold tabular-nums ${p.do < 5.0 ? 'text-rose-600' : 'text-teal-700'}">${p.do} mg/L</td>
+          <td class="font-mono text-slate-600 tabular-nums">${p.temp}°C <span class="text-slate-300">|</span> ${p.ph}</td>
+          <td>${pumpBadge}</td>
+          <td>${statusBadges[p.status] || p.status}</td>
+          <td class="text-center"><span class="text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg font-bold text-[11px] inline-block">التفاصيل</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPondsCards() {
+      const grid = document.getElementById('pondsGrid');
+      const search = (document.getElementById('pondSearchInput')?.value || '').toLowerCase();
+      const statusFilter = document.getElementById('pondStatusFilter')?.value || 'all';
+
+      const filtered = ponds.filter(p => {
+        const matchesSearch = p.name.toLowerCase().includes(search) || p.fishType.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      document.getElementById('displayedPondCount').innerText = filtered.length;
+      grid.innerHTML = '';
+
+      filtered.forEach(p => {
+        const card = document.createElement('div');
+        card.className = "glass-card rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-teal-400 transition flex flex-col justify-between";
+
+        const statusClass = p.status === 'normal' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (p.status === 'warning' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+        const statusLabel = p.status === 'normal' ? 'طبيعي ومستقر' : (p.status === 'warning' ? 'تحذير (DO منخفض)' : 'حرج');
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-navy-900">${p.name}</h3>
+                <p class="text-xs text-slate-500">${p.fishType} | ${p.fishCount.toLocaleString()} سمكة</p>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${statusClass}">${statusLabel}</span>
+            </div>
+
+            <!-- Specs Grid -->
+            <div class="grid grid-cols-2 gap-2 text-xs py-2 border-y border-slate-100 my-2 text-slate-600">
+              <div><span class="text-slate-400">السعة:</span> <strong class="text-navy-900">${p.capacity} م³</strong></div>
+              <div><span class="text-slate-400">الأبعاد:</span> <strong class="text-navy-900">${p.dimensions}</strong></div>
+              <div><span class="text-slate-400">الحساسات:</span> <strong class="text-teal-600">${p.sensorsCount} حساسات متصلة</strong></div>
+              <div><span class="text-slate-400">نظام التهوية:</span> <strong class="${p.pumpStatus === 'ON' ? 'text-emerald-600' : 'text-slate-400'}">${p.pumpStatus === 'ON' ? 'نشط (يعمل)' : 'متوقف'}</strong></div>
+            </div>
+
+            <!-- Live Telemetry Mini Badges -->
+            <div class="grid grid-cols-4 gap-2 my-3 text-center">
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-slate-400 block">DO المقاس</span>
+                <span class="text-sm font-extrabold ${p.do < 5.0 ? 'text-rose-600' : 'text-teal-600'}">${p.do}</span>
+              </div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-purple-600 block">DO المتوقع</span>
+                <span class="text-sm font-extrabold text-purple-700">${p.predictedDO}</span>
+              </div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-slate-400 block">الحرارة</span>
+                <span class="text-sm font-extrabold text-slate-800">${p.temp}°C</span>
+              </div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-slate-400 block">pH</span>
+                <span class="text-sm font-extrabold text-slate-800">${p.ph}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Actions -->
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <button onclick="openPondDetails(${p.id})" class="text-teal-600 hover:text-teal-700 font-bold hover:underline flex items-center gap-1">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span>عرض السجل والتفاصيل</span>
+            </button>
+            <div class="flex items-center gap-1">
+              <button onclick="openEditPondModal(${p.id})" class="p-1.5 rounded-lg text-slate-500 hover:text-navy-900 hover:bg-slate-100 transition" title="تعديل">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deletePond(${p.id})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="حذف">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function renderAlerts(filter = 'all') {
+      const container = document.getElementById('alertsFullList');
+      const quickContainer = document.getElementById('quickAlertsList');
+      if (!container) return;
+
+      container.innerHTML = '';
+      quickContainer.innerHTML = '';
+
+      const filtered = alerts.filter(a => {
+        if (filter === 'all') return true;
+        return a.type === filter;
+      });
+
+      document.getElementById('allAlertCount').innerText = alerts.length;
+
+      // Update filter buttons style
+      document.querySelectorAll('.alert-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-alert-filter') === filter) {
+          btn.className = "alert-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-teal-600 text-white shadow-sm";
+        } else {
+          btn.className = "alert-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200";
+        }
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">لا توجد تنبيهات في هذا القسم حالياً.</div>';
+        return;
+      }
+
+      filtered.forEach(a => {
+        const borderClass = a.type === 'critical' ? 'border-rose-400 bg-rose-50/20' : (a.type === 'warning' ? 'border-amber-400 bg-amber-50/20' : 'border-blue-400 bg-blue-50/20');
+        const badgeColor = a.type === 'critical' ? 'bg-rose-100 text-rose-800' : (a.type === 'warning' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800');
+        const badgeText = a.type === 'critical' ? 'حرج جداً' : (a.type === 'warning' ? 'تحذير مبكر' : 'إشعار نظام');
+
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border ${borderClass} glass-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition`;
+        
+        card.innerHTML = `
+          <div class="flex items-start gap-3 flex-1">
+            <div class="p-2 rounded-lg ${badgeColor} shrink-0 mt-0.5">
+              <i data-lucide="${a.type === 'critical' ? 'alert-octagon' : (a.type === 'warning' ? 'alert-triangle' : 'info')}" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${badgeColor}">${badgeText}</span>
+                <span class="text-xs font-bold text-navy-900">${a.title}</span>
+                <span class="text-[11px] text-teal-700 font-semibold bg-teal-50 px-2 py-0.5 rounded border border-teal-100">${a.pondName}</span>
+                <span class="text-[11px] text-slate-400">${a.time}</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">${a.desc}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!a.isResolved ? `
+              <button onclick="resolveAlert(${a.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>تم الحل</span>
+              </button>
+            ` : `
+              <span class="text-xs text-emerald-600 font-bold flex items-center gap-1"><i data-lucide="check-check" class="w-3.5 h-3.5"></i> محلول</span>
+            `}
+            <button onclick="deleteAlert(${a.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="حذف">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+
+        // Populate Quick Dropdown
+        const qItem = document.createElement('div');
+        qItem.className = "px-4 py-2.5 hover:bg-slate-50 transition cursor-pointer";
+        qItem.onclick = () => { navigate('alerts'); toggleAlertsDropdown(); };
+        qItem.innerHTML = `
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="font-bold text-navy-900 truncate">${a.title}</span>
+            <span class="text-[10px] text-slate-400">${a.time}</span>
+          </div>
+          <p class="text-[11px] text-slate-500 truncate">${a.desc}</p>
+        `;
+        quickContainer.appendChild(qItem);
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderSmartControlPumps() {
+      const container = document.getElementById('pumpsGrid');
+      if (!container) return;
+      container.innerHTML = '';
+
+      ponds.forEach(p => {
+        const isPumpOn = p.pumpStatus === 'ON';
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-5 border-t-4 ${isPumpOn ? 'border-t-emerald-500' : 'border-t-slate-300'} flex flex-col justify-between transition`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center ${isPumpOn ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}">
+                  <i data-lucide="fan" class="w-4 h-4 ${isPumpOn ? 'fan-spin' : ''}"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-navy-900">${p.name}</h3>
+                  <p class="text-xs text-slate-500">مضخة هواء غاطسة (Aerator Air Pump #0${p.id})</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full border ${isPumpOn ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+                ${isPumpOn ? 'تعمل الآن (ON)' : 'متوقفة (OFF)'}
+              </span>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="grid grid-cols-3 gap-2 my-3 text-center text-xs">
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-slate-400 block">الأكسجين الفعلي</span>
+                <span class="text-sm font-extrabold ${p.do < 5.0 ? 'text-rose-600' : 'text-teal-600'}">${p.do} mg/L</span>
+              </div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-slate-400 block">مدة التشغيل</span>
+                <span class="text-sm font-extrabold text-navy-900">${p.pumpRuntime}</span>
+              </div>
+              <div class="p-2 bg-slate-50 rounded-lg border border-slate-100">
+                <span class="text-[10px] text-slate-400 block">الحمل الكهربائي</span>
+                <span class="text-sm font-extrabold text-amber-600">${p.powerKW} kW</span>
+              </div>
+            </div>
+
+            <div class="text-xs text-slate-500 p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between mb-4">
+              <span>وضع التحكم للحوض:</span>
+              <span class="font-bold text-teal-700">${p.pumpMode === 'auto' ? 'تلقائي بناءً على الذكاء الاصطناعي والحساس' : 'يدوي من المشرف'}</span>
+            </div>
+          </div>
+
+          <!-- Controls Button Toolbar -->
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button onclick="togglePumpState(${p.id}, true)" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${isPumpOn ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span>تشغيل</span>
+              </button>
+              <button onclick="togglePumpState(${p.id}, false)" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${!isPumpOn ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                <span>إيقاف</span>
+              </button>
+            </div>
+            <div>
+              <button onclick="togglePondMode(${p.id})" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                تبديل الوضع (${p.pumpMode === 'auto' ? 'تلقائي' : 'يدوي'})
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function renderActivityLogs() {
+      const container = document.getElementById('activityLogList');
+      if (!container) return;
+      const logs = [
+        { time: '21:38', text: 'تم تحديث مصفوفة قراءات التليمتري عبر ESP32 Gateway Node A بنجاح.' },
+        { time: '21:30', text: 'تمت معايرة حساس الحموضة (Analog pH) بحوض #2 والتحقق من استقرار القراءة.' },
+        { time: '21:15', text: 'تشغيل مضخة الهواء بحوض #1 تلقائياً للحفاظ على معدل الإشباع.' },
+        { time: '20:50', text: 'إطلاق تحذير استباقي من موديل Random Forest لحوض #2.' }
+      ];
+      container.innerHTML = logs.map(l => `
+        <div class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0"></span>
+          <div>
+            <span class="font-mono text-slate-400 text-[10px]">${l.time}</span>
+            <p class="text-slate-700 text-xs">${l.text}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- 5. Interactive Charts Setup with Chart.js ---
+    function initCharts() {
+      // 1. DO Timeline Dashboard Chart
+      const doCtx = document.getElementById('doTimelineChart')?.getContext('2d');
+      if (doCtx) {
+        doTimelineChartInstance = new Chart(doCtx, {
+          type: 'line',
+          data: {
+            labels: ['18:00', '19:00', '20:00', '21:00', '21:15 (الآن)', '+15 د (AI)', '+30 د (AI)', '+60 د (AI)'],
+            datasets: [
+              {
+                label: 'الأكسجين الفعلي (DO mg/L)',
+                data: [6.8, 6.7, 6.5, 6.4, 6.2, null, null, null],
+                borderColor: '#0D9488',
+                backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.3
+              },
+              {
+                label: 'توقع الذكاء الاصطناعي (AI Forecast)',
+                data: [null, null, null, null, 6.2, 5.85, 5.4, 4.8],
+                borderColor: '#9333EA',
+                borderDash: [6, 4],
+                backgroundColor: 'rgba(147, 51, 234, 0.05)',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.3
+              },
+              {
+                label: 'الحد الحرج الآمن (Safety Threshold)',
+                data: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0],
+                borderColor: '#F43F5E',
+                borderDash: [3, 3],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { min: 4.0, max: 8.0, grid: { color: '#F1F5F9' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // 2. Water Quality Radar
+      const radarCtx = document.getElementById('waterQualityRadar')?.getContext('2d');
+      if (radarCtx) {
+        waterQualityRadarInstance = new Chart(radarCtx, {
+          type: 'radar',
+          data: {
+            labels: ['الأكسجين (DO)', 'الحرارة (°C)', 'الحموضة (pH)', 'الأملاح (TDS)', 'الشفافية'],
+            datasets: [{
+              label: 'مؤشر الجودة الفعلي',
+              data: [92, 88, 95, 84, 86],
+              backgroundColor: 'rgba(20, 184, 166, 0.25)',
+              borderColor: '#0D9488',
+              borderWidth: 2,
+              pointBackgroundColor: '#0D9488'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              r: {
+                angleLines: { color: '#E2E8F0' },
+                grid: { color: '#F1F5F9' },
+                suggestedMin: 50,
+                suggestedMax: 100
+              }
+            }
+          }
+        });
+      }
+
+      // 3. Water Quality: Temp & pH
+      const tpCtx = document.getElementById('tempPhChart')?.getContext('2d');
+      if (tpCtx) {
+        tempPhChartInstance = new Chart(tpCtx, {
+          type: 'line',
+          data: {
+            labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+            datasets: [
+              {
+                label: 'حرارة DS18B20 (°C)',
+                data: [24.5, 24.1, 25.8, 28.2, 27.5, 26.8],
+                borderColor: '#F59E0B',
+                tension: 0.3
+              },
+              {
+                label: 'درجة pH',
+                data: [7.2, 7.1, 7.3, 7.8, 7.6, 7.4],
+                borderColor: '#0D9488',
+                tension: 0.3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { grid: { color: '#F1F5F9' } } }
+          }
+        });
+      }
+
+      // 4. Water Quality: DO & TDS
+      const dotCtx = document.getElementById('doTdsChart')?.getContext('2d');
+      if (dotCtx) {
+        doTdsChartInstance = new Chart(dotCtx, {
+          type: 'line',
+          data: {
+            labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+            datasets: [
+              {
+                label: 'الأكسجين DO (mg/L)',
+                data: [5.8, 5.2, 6.9, 7.2, 6.7, 6.2],
+                borderColor: '#06B6D4',
+                tension: 0.3
+              },
+              {
+                label: 'الأملاح TDS (ppm ÷ 100)',
+                data: [4.8, 4.8, 4.9, 5.1, 4.9, 4.85],
+                borderColor: '#3B82F6',
+                borderDash: [5, 5],
+                tension: 0.3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { grid: { color: '#F1F5F9' } } }
+          }
+        });
+      }
+
+      // 5. AI Forecast Detailed Curve
+      const fcCtx = document.getElementById('aiForecastChart')?.getContext('2d');
+      if (fcCtx) {
+        aiForecastChartInstance = new Chart(fcCtx, {
+          type: 'line',
+          data: {
+            labels: ['الآن (0m)', '+10m', '+20m', '+30m', '+40m', '+50m', '+60m'],
+            datasets: [
+              {
+                label: 'مسار التوقع المتوقع (RF Model)',
+                data: [6.2, 6.0, 5.75, 5.4, 5.15, 4.95, 4.8],
+                borderColor: '#9333EA',
+                backgroundColor: 'rgba(147, 51, 234, 0.1)',
+                fill: true,
+                tension: 0.3,
+                borderWidth: 3
+              },
+              {
+                label: 'حد التدخل الذاتي للتهوية',
+                data: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0],
+                borderColor: '#EF4444',
+                borderDash: [4, 4],
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { min: 4.0, max: 7.0, grid: { color: '#F1F5F9' } }
+            }
+          }
+        });
+      }
+    }
+
+    // --- 6. Interactivity & Simulation Methods ---
+    function simulateTelemetryTick() {
+      // Slightly fluctuate sensor readings realistically
+      ponds.forEach(p => {
+        p.temp = +(p.temp + (Math.random() * 0.4 - 0.2)).toFixed(1);
+        p.ph = +(p.ph + (Math.random() * 0.2 - 0.1)).toFixed(1);
+        p.tds = Math.round(p.tds + (Math.random() * 6 - 3));
+        p.turbidity = +(p.turbidity + (Math.random() * 0.8 - 0.4)).toFixed(1);
+        
+        // If pump is ON, DO increases slightly; if OFF, fluctuates slightly
+        if (p.pumpStatus === 'ON') {
+          p.do = Math.min(7.5, +(p.do + 0.1).toFixed(2));
+        } else {
+          p.do = Math.max(4.1, +(p.do - (Math.random() * 0.15 - 0.05)).toFixed(2));
+        }
+
+        // Logic Check: If DO < 5.0 and Auto mode, start pump!
+        if (p.do < 5.0 && p.pumpMode === 'auto' && p.pumpStatus === 'OFF') {
+          p.pumpStatus = 'ON';
+          showToast(`⚡ تشغيل تلقائي: انخفض DO بحوض ${p.name} إلى ${p.do} mg/L - تم تشغيل المضخة فوراً لمنع الخطر!`, 'warning');
+          // Add notification
+          alerts.unshift({
+            id: Date.now(),
+            type: 'critical',
+            category: 'تدخل حماية تلقائي',
+            pondId: p.id,
+            pondName: p.name,
+            title: `تشغيل اضطراري للتهوية (${p.name})`,
+            desc: `تم تشغيل مضخة الهواء لحوض ${p.name} آلياً بعد نزول الأكسجين المقاس إلى ${p.do} mg/L.`,
+            time: 'الآن',
+            isRead: false,
+            isResolved: false
+          });
+        }
+      });
+
+      saveState();
+      renderAllViews();
+      updateWaterQualityView();
+      showToast('تمت محاكاة نبضة قراءات جديدة بنجاح وتحديث كافة المؤشرات', 'info');
+    }
+
+    function togglePumpState(pondId, turnOn) {
+      const p = ponds.find(item => item.id === pondId);
+      if (!p) return;
+      p.pumpStatus = turnOn ? 'ON' : 'OFF';
+      saveState();
+      renderSmartControlPumps();
+      renderDashboardStats();
+      renderDashboardTable();
+      showToast(`تم ${turnOn ? 'تشغيل' : 'إيقاف'} مضخة ${p.name} بنجاح (محاكاة أمر IoT)`, turnOn ? 'success' : 'info');
+    }
+
+    function togglePondMode(pondId) {
+      const p = ponds.find(item => item.id === pondId);
+      if (!p) return;
+      p.pumpMode = p.pumpMode === 'auto' ? 'manual' : 'auto';
+      saveState();
+      renderSmartControlPumps();
+      showToast(`تم تغيير وضع التحكم لـ ${p.name} إلى: ${p.pumpMode === 'auto' ? 'تلقائي' : 'يدوي'}`, 'info');
+    }
+
+    function setGlobalControlMode(mode) {
+      globalControlMode = mode;
+      ponds.forEach(p => p.pumpMode = mode);
+      const btnA = document.getElementById('modeBtnAuto');
+      const btnM = document.getElementById('modeBtnManual');
+      if (mode === 'auto') {
+        btnA.className = "px-3 py-1 rounded-md bg-teal-600 text-white shadow-sm transition";
+        btnM.className = "px-3 py-1 rounded-md text-slate-600 hover:text-navy-900 transition";
+      } else {
+        btnM.className = "px-3 py-1 rounded-md bg-teal-600 text-white shadow-sm transition";
+        btnA.className = "px-3 py-1 rounded-md text-slate-600 hover:text-navy-900 transition";
+      }
+      saveState();
+      renderSmartControlPumps();
+      showToast(`تم تطبيق الوضع ${mode === 'auto' ? 'التلقائي' : 'اليدوي'} على جميع الأحواض`, 'info');
+    }
+
+    function triggerQuickPump(pondId) {
+      togglePumpState(pondId, true);
+    }
+
+    function updateWaterQualityView() {
+      const select = document.getElementById('wqPondSelector');
+      if (!select) return;
+      const pid = parseInt(select.value);
+      const p = ponds.find(item => item.id === pid) || ponds[0];
+
+      document.getElementById('sensorTempVal').innerText = p.temp;
+      document.getElementById('sensorPhVal').innerText = p.ph;
+      document.getElementById('sensorTdsVal').innerText = p.tds;
+      document.getElementById('sensorTurbVal').innerText = p.turbidity;
+      document.getElementById('sensorDoVal').innerText = p.do;
+    }
+
+    function setWqTimeRange(range) {
+      document.querySelectorAll('.wq-range-btn').forEach(btn => {
+        if (btn.getAttribute('data-range') === range) {
+          btn.className = "wq-range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white shadow-sm transition";
+        } else {
+          btn.className = "wq-range-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300 transition";
+        }
+      });
+      showToast(`تم تحديث الرسوم البيانية للنطاق الزمني: ${range}`, 'info');
+    }
+
+    function updateDashboardCharts() {
+      const sel = document.getElementById('dashChartPondSelect');
+      const pid = parseInt(sel.value);
+      const p = ponds.find(item => item.id === pid) || ponds[0];
+      if (doTimelineChartInstance) {
+        doTimelineChartInstance.data.datasets[0].data = [p.do + 0.6, p.do + 0.4, p.do + 0.2, p.do + 0.1, p.do, null, null, null];
+        doTimelineChartInstance.data.datasets[1].data = [null, null, null, null, p.do, p.predictedDO, +(p.predictedDO - 0.3).toFixed(2), +(p.predictedDO - 0.6).toFixed(2)];
+        doTimelineChartInstance.update();
+      }
+      showToast(`تم تحميل بيانات منحنيات ${p.name}`, 'info');
+    }
+
+    // --- 7. AI Prediction Inference Sim ---
+    function runModelInferenceSimulation() {
+      showToast('جاري تشغيل استدلال Random Forest Regressor على بيانات آخر 100 قراءة...', 'info');
+      setTimeout(() => {
+        const nowDO = 6.2;
+        const p15 = +(nowDO - 0.35 + (Math.random() * 0.1)).toFixed(2);
+        const p30 = +(nowDO - 0.8 + (Math.random() * 0.15)).toFixed(2);
+        const p60 = +(nowDO - 1.4 + (Math.random() * 0.2)).toFixed(2);
+
+        document.getElementById('aiPred15').innerText = p15;
+        document.getElementById('aiPred30').innerText = p30;
+        document.getElementById('aiPred60').innerText = p60;
+
+        if (aiForecastChartInstance) {
+          aiForecastChartInstance.data.datasets[0].data = [nowDO, 6.0, 5.7, p30, 5.1, 4.9, p60];
+          aiForecastChartInstance.update();
+        }
+
+        showToast('تم تحديث التوقعات الاستباقية لـ 60 دقيقة قادمة بدقة R² = 0.952', 'success');
+      }, 700);
+    }
+
+    // --- 9. Modal Management (Add/Edit/Details) ---
+    function openAddPondModal() {
+      document.getElementById('pondModalTitle').innerText = "إضافة حوض استزراع جديد";
+      document.getElementById('pondModalId').value = "";
+      document.getElementById('pondNameInput').value = `حوض #${ponds.length + 1} - بلطي نيلي`;
+      document.getElementById('pondFishCountInput').value = "10000";
+      document.getElementById('pondCapacityInput').value = "400";
+      document.getElementById('pondDimensionsInput').value = "20m × 12m × 1.5m";
+      document.getElementById('pondSensorsCountInput').value = "5";
+      document.getElementById('pondModal').classList.remove('hidden');
+    }
+
+    function openEditPondModal(pondId) {
+      const p = ponds.find(item => item.id === pondId);
+      if (!p) return;
+      document.getElementById('pondModalTitle').innerText = `تعديل بيانات ${p.name}`;
+      document.getElementById('pondModalId').value = p.id;
+      document.getElementById('pondNameInput').value = p.name;
+      document.getElementById('pondFishTypeInput').value = p.fishType;
+      document.getElementById('pondFishCountInput').value = p.fishCount;
+      document.getElementById('pondCapacityInput').value = p.capacity;
+      document.getElementById('pondDimensionsInput').value = p.dimensions;
+      document.getElementById('pondSensorsCountInput').value = p.sensorsCount;
+      document.getElementById('pondStatusInput').value = p.status;
+      document.getElementById('pondModal').classList.remove('hidden');
+    }
+
+    function closePondModal() {
+      document.getElementById('pondModal').classList.add('hidden');
+    }
+
+    function savePondForm(event) {
+      event.preventDefault();
+      const id = document.getElementById('pondModalId').value;
+      const name = document.getElementById('pondNameInput').value;
+      const fishType = document.getElementById('pondFishTypeInput').value;
+      const fishCount = parseInt(document.getElementById('pondFishCountInput').value);
+      const capacity = parseInt(document.getElementById('pondCapacityInput').value);
+      const dimensions = document.getElementById('pondDimensionsInput').value;
+      const sensorsCount = parseInt(document.getElementById('pondSensorsCountInput').value);
+      const status = document.getElementById('pondStatusInput').value;
+
+      if (id) {
+        // Edit existing
+        const p = ponds.find(item => item.id === parseInt(id));
+        if (p) {
+          p.name = name;
+          p.fishType = fishType;
+          p.fishCount = fishCount;
+          p.capacity = capacity;
+          p.dimensions = dimensions;
+          p.sensorsCount = sensorsCount;
+          p.status = status;
+          showToast(`تم تعديل بيانات ${p.name} بنجاح`, 'success');
+        }
+      } else {
+        // Create new
+        const newPond = {
+          id: Date.now(),
+          name,
+          fishType,
+          fishCount,
+          capacity,
+          dimensions,
+          sensorsCount,
+          status,
+          temp: 26.5,
+          ph: 7.4,
+          tds: 480,
+          turbidity: 18.0,
+          do: 6.2,
+          predictedDO: 6.0,
+          pumpStatus: 'OFF',
+          pumpMode: 'auto',
+          pumpRuntime: '0h 0m',
+          powerKW: 1.2,
+          lastUpdated: 'الآن'
+        };
+        ponds.push(newPond);
+        showToast(`تمت إضافة ${name} إلى منظومة المزرعة`, 'success');
+      }
+
+      saveState();
+      closePondModal();
+      renderAllViews();
+    }
+
+    function deletePond(pondId) {
+      if (ponds.length <= 1) {
+        showToast('لا يمكن حذف جميع الأحواض في النموذج التجريبي', 'warning');
+        return;
+      }
+      if (confirm('هل أنت متأكد من رغبتك في حذف هذا الحوض التجريبي؟')) {
+        ponds = ponds.filter(p => p.id !== pondId);
+        saveState();
+        renderAllViews();
+        showToast('تم حذف الحوض من قاعدة البيانات التجريبية', 'info');
+      }
+    }
+
+    function openPondDetails(pondId) {
+      const p = ponds.find(item => item.id === pondId);
+      if (!p) return;
+
+      document.getElementById('pondDetailTitle').innerText = p.name;
+      document.getElementById('pondDetailSubtitle').innerText = `${p.fishType} - ${p.fishCount.toLocaleString()} سمكة`;
+
+      const content = document.getElementById('pondDetailContent');
+      content.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div class="p-3 bg-teal-50 rounded-xl border border-teal-100">
+            <span class="text-slate-400 text-[10px] block">الأكسجين الفعلي (DO)</span>
+            <span class="text-xl font-black text-teal-700">${p.do} mg/L</span>
+          </div>
+          <div class="p-3 bg-purple-50 rounded-xl border border-purple-100">
+            <span class="text-purple-600 text-[10px] block">الأكسجين المتوقع (AI)</span>
+            <span class="text-xl font-black text-purple-700">${p.predictedDO} mg/L</span>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <span class="text-slate-400 text-[10px] block">الحرارة / الحموضة</span>
+            <span class="text-xl font-black text-navy-900">${p.temp}°C / ${p.ph}</span>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <span class="text-slate-400 text-[10px] block">حالة التهوية</span>
+            <span class="text-xl font-black ${p.pumpStatus === 'ON' ? 'text-emerald-600' : 'text-slate-400'}">${p.pumpStatus}</span>
+          </div>
+        </div>
+
+        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+          <h4 class="font-bold text-navy-900 text-xs">المواصفات الفنية والبيولوجية:</h4>
+          <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+            <div>• السعة الكلية: <strong>${p.capacity} متر مكعب</strong></div>
+            <div>• أبعاد الحوض: <strong>${p.dimensions}</strong></div>
+            <div>• كثافة التخزين: <strong>${Math.round(p.fishCount / p.capacity)} سمكة / م³</strong></div>
+            <div>• استهلاك الطاقة للمضخة: <strong>${p.powerKW} kW</strong></div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-teal-50/50 rounded-xl border border-teal-200 text-xs">
+          <h4 class="font-bold text-teal-900 mb-1">توصية الذكاء الاصطناعي للحوض:</h4>
+          <p class="text-teal-800 leading-relaxed">
+            مستويات المياه آمنة حالياً. ينصح بجدولة تغذية الأسماك في الصباح الباكر عند وصول الأكسجين إلى ذروة استقراره، وتفعيل التهوية الاحترازية عند الساعة 2:00 ظهراً.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="navigate('water-quality'); closePondDetailsModal();" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-4 py-2 rounded-lg text-xs transition">
+            الانتقال لرسوم الحساسات التفصيلية
+          </button>
+        </div>
+      `;
+
+      document.getElementById('pondDetailsModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePondDetailsModal() {
+      document.getElementById('pondDetailsModal').classList.add('hidden');
+    }
+
+    // --- 10. Alerts Actions ---
+    function resolveAlert(alertId) {
+      const a = alerts.find(item => item.id === alertId);
+      if (a) {
+        a.isResolved = true;
+        saveState();
+        renderAlerts();
+        renderDashboardStats();
+        showToast('تم وسم التنبيه كـ "تم الحل" بنجاح', 'success');
+      }
+    }
+
+    function deleteAlert(alertId) {
+      alerts = alerts.filter(a => a.id !== alertId);
+      saveState();
+      renderAlerts();
+      renderDashboardStats();
+      showToast('تم حذف التنبيه من السجل', 'info');
+    }
+
+    function markAllAlertsAsRead() {
+      alerts.forEach(a => a.isRead = true);
+      saveState();
+      renderAlerts();
+      renderDashboardStats();
+      showToast('تم تحديد جميع التنبيهات كمقروءة', 'success');
+    }
+
+    function filterAlerts(type) {
+      renderAlerts(type);
+    }
+
+    function toggleAlertsDropdown() {
+      const dd = document.getElementById('alertsDropdown');
+      dd.classList.toggle('hidden');
+      lucide.createIcons();
+    }
+
+    // --- 11. Reports Generation, CSV Export & Printing ---
+    function generateReportView() {
+      const type = document.getElementById('reportTypeSelect').value;
+      const pond = document.getElementById('reportPondSelect').value;
+      const date = document.getElementById('reportDate').value;
+      const title = document.getElementById('reportHeaderTitle');
+      const sub = document.getElementById('reportHeaderSubtitle');
+
+      const typeNames = {
+        'daily': 'التقرير اليومي الشامل لجودة المياه والتشغيل',
+        'weekly': 'تقرير الأداء الأسبوعي للمزرعة السمكية',
+        'monthly': 'تقرير إنتاجي شهري ومؤشرات النمو',
+        'ai': 'تقرير دقة وموثوقية موديلات الذكاء الاصطناعي'
+      };
+
+      title.innerText = `${typeNames[type]} - AquaSense AI`;
+      sub.innerText = `التاريخ: ${date} | نطاق التقرير: ${pond === 'all' ? 'جميع الأحواض' : 'حوض #' + pond}`;
+      showToast('تم تحديث معاينة التقرير بنجاح', 'info');
+    }
+
+    function exportReportsCSV() {
+      let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+      csvContent += "رقم الحوض,اسم الحوض,نوع السمك,العدد,الأكسجين الفعلي (mg/L),الأكسجين المتوقع (mg/L),الحرارة (C),pH,TDS (ppm),حالة المضخة\n";
+      
+      ponds.forEach(p => {
+        csvContent += `${p.id},"${p.name}","${p.fishType}",${p.fishCount},${p.do},${p.predictedDO},${p.temp},${p.ph},${p.tds},"${p.pumpStatus}"\n`;
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `AquaSense_Report_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('تم تصدير وتحميل ملف CSV الفعلي بنجاح', 'success');
+    }
+
+    function printReportPDF() {
+      window.print();
+    }
+
+    // --- 12. Settings Controls ---
+    function saveAllSettings() {
+      showToast('تم حفظ كافة إعدادات المزرعة وحدود التنبيهات بنجاح', 'success');
+    }
+
+    function resetDemoData() {
+      if (confirm('هل ترغب فعلاً في استعادة البيانات التجريبية الأولية؟')) {
+        localStorage.removeItem('aquasense_ponds');
+        localStorage.removeItem('aquasense_alerts');
+        localStorage.removeItem('aquasense_disease_history');
+        ponds = JSON.parse(JSON.stringify(initialPonds));
+        alerts = JSON.parse(JSON.stringify(initialAlerts));
+        renderAllViews();
+        showToast('تمت استعادة البيانات التجريبية الأولية بنجاح لمشروع التخرج', 'success');
+      }
+    }
+
+    // --- 13. Toast Notification Helper ---
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      
+      const colors = {
+        'success': 'bg-emerald-800 text-white border-emerald-600',
+        'warning': 'bg-amber-800 text-white border-amber-600',
+        'error': 'bg-rose-800 text-white border-rose-600',
+        'info': 'bg-navy-900 text-white border-slate-700'
+      };
+
+      toast.className = `p-3.5 rounded-xl shadow-xl border text-xs font-semibold flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto ${colors[type] || colors['info']}`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : (type === 'warning' ? 'bg-amber-400' : 'bg-teal-400')}"></span>
+        <span>${message}</span>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 50);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // Run on startup
+    window.addEventListener('DOMContentLoaded', initSystem);
+  </script>
+</body>
+</html>
